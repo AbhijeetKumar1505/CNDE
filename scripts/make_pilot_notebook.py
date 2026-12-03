@@ -29,6 +29,10 @@ Branch `main` (the NDT hackathon build is at tag `v1-ndt-hackathon`). Plan and s
 
 Sections 5-6 only need re-running when the corpus or retrieval code changes; their results are cached.
 
+Every section runs its work in a separate Python process (`!python -I scripts/...`). The notebook itself never
+imports transformers or sentence-transformers, so the package upgrade in section 3 cannot clash with modules
+already loaded in a reused session, and each section releases its GPU memory when it finishes.
+
 Runtime: **T4 GPU** (Runtime → Change runtime type). Re-running is safe: downloads and embeddings are cached in
 `MyDrive/CNDE_Pilot`.
 """),
@@ -102,38 +106,23 @@ out-of-corpus questions (used to set the "no relevant evidence" threshold). The 
     code("""
 !python -I scripts/retrieval_benchmark.py 2>&1 | grep -v -E "Batches|Loading weights|it/s\\]$"
 """),
-    md("## 7. Try your own questions\nLoads the models once per runtime. Edit the questions and re-run."),
+    md("## 7. Try your own questions (optional)\nEdit the questions in quotes and re-run. Loads the search models "
+       "each time (about a minute)."),
     code("""
-import importlib
-import src.search.index as I, src.search.search as S, src.search.text as T
-for m in (T, I, S):
-    importlib.reload(m)
-cfg = Config()
-if "embedder" not in globals():
-    embedder = I.load_embedder(cfg.search_embed_id)
-    reranker = I.load_reranker(cfg.search_rerank_id)
-index = I.SearchIndex.load(cfg.search_dir, cfg.corpus_dir / "verses.jsonl", cfg.search_embed_id)
-searcher = S.Searcher(index, embedder, reranker, query_prompt=cfg.search_query_prompt,
-                      candidates=cfg.search_candidates, rerank_top=cfg.search_rerank_top,
-                      rrf_k=cfg.rrf_k, gate_min_rerank=cfg.gate_min_rerank)
-
-def show(question, mode="hybrid_rerank", k=5):
-    res = searcher.search(question, mode=mode, top_k=k)
-    print(f"\\nQ: {question}\\n   top reranker score {res['top_rerank_score']} | gated: {res['gated']} | {res['total_ms']} ms")
-    for h in res["hits"] or res["candidates"]:
-        text = h["text"].get("en") or next(iter(h["text"].values()))
-        print(f"  {h['rank']}. [{h['id']}] ({h['via']}, {h['rerank_score']}) {text[:150]}")
-
-for q in ["What did Ashoka say about his conquest of Kalinga?",
-          "What does Krishna say about action and its fruits?",
-          "Which god slew Vritra?",
-          "Who founded the Mughal empire?"]:
-    show(q)
+import shlex
+questions = [
+    "What did Ashoka say about his conquest of Kalinga?",
+    "What does Krishna say about action and its fruits?",
+    "Which god slew Vritra?",
+    "Who founded the Mughal empire?",
+]
+args = " ".join(shlex.quote(q) for q in questions)
+!python -I scripts/search_demo.py {args} 2>&1 | grep -v -E "Loading weights|HF_TOKEN|it/s\\]$"
 """),
     md("""
 ## 8. M3: compare the answer models
-Frees the search models from section 7 (if loaded), then runs `scripts/llm_benchmark.py`: it retrieves
-evidence for 13 questions, then loads **Qwen3.5-4B** and **Gemma 4 E4B** one after the other in 4-bit
+Runs `scripts/llm_benchmark.py`: it retrieves evidence for 13 questions, frees the search models, then loads
+**Qwen3.5-4B** and **Gemma 4 E4B** one after the other in 4-bit
 (first run downloads about 10 GB and 16 GB) and for each model reports:
 
 - load time, GPU memory after loading and at peak, and whether fp16 logits are finite
@@ -144,13 +133,6 @@ evidence for 13 questions, then loads **Qwen3.5-4B** and **Gemma 4 E4B** one aft
 
 Every answer is printed for reading. Expect roughly 30-45 minutes on a first run. The JSON goes to
 `CNDE_Pilot/results/`.
-"""),
-    code("""
-import gc, torch
-for name in ("searcher", "index", "embedder", "reranker"):
-    globals().pop(name, None)
-gc.collect(); torch.cuda.empty_cache()
-print("GPU memory in this notebook process:", round(torch.cuda.memory_allocated() / 1e9, 2), "GB")
 """),
     code("""
 !python -I scripts/llm_benchmark.py 2>&1 | grep -v -E "Batches|Loading weights|it/s\\]$|Fetching|HF_TOKEN"

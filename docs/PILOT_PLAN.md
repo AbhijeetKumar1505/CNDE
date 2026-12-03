@@ -131,6 +131,12 @@ reranker's order with the hybrid order; per-question top-10 ids are saved so run
 - Caveats: 34 answerable questions (one question = 2.9 points), written by the developer side, and two gold
   labels were corrected after run 1. A held-out set written independently is needed before claiming these
   numbers generalise (planned for M6).
+- **Reproducibility:** a third run (2026-12-03, transformers 5.25.1, sentence-transformers 5.7.0, torch 2.14.1)
+  gave identical recall, MRR and gate scores to run 2; only latency differed.
+
+**Notebook rule (after an error in that run):** the notebook never imports the ML libraries itself; every
+section runs a script in its own process. Upgrading transformers in section 3 while an earlier, reused session
+still had the old version loaded broke an in-process import ("Could not import module 'PreTrainedModel'").
 
 ## 5. Corpus (public domain or open licence only; licence checked and recorded per file before download)
 
