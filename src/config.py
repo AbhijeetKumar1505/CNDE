@@ -2,15 +2,17 @@
 
 Storage root resolution order:
   1. CNDE_ROOT environment variable, if set.
-  2. /content/drive/MyDrive/CNDE_Hackathon when Google Drive is mounted (persistent).
+  2. /content/drive/MyDrive/CNDE_Pilot when Google Drive is mounted (persistent).
   3. <repo>/workspace locally (git-ignored).
+The pilot uses its own Drive folder so its corpus and indexes never mix with the NDT hackathon data
+(still in CNDE_Hackathon; that build is preserved at git tag v1-ndt-hackathon).
 """
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
 REPO_DIR = Path(__file__).resolve().parent.parent
-DRIVE_ROOT = Path("/content/drive/MyDrive/CNDE_Hackathon")
+DRIVE_ROOT = Path("/content/drive/MyDrive/CNDE_Pilot")
 
 
 def _default_root() -> Path:
@@ -43,6 +45,19 @@ class Config:
     max_input_tokens: int = 4096
     max_new_tokens: int = 512
 
+    # Pilot retrieval (src/search): dense + BM25 fused by RRF, then a cross-encoder reranker and gate
+    search_embed_id: str = "BAAI/bge-m3"
+    search_query_prompt: str = ""          # BGE-M3 needs no query instruction
+    search_rerank_id: str = "BAAI/bge-reranker-v2-m3"
+    search_candidates: int = 50            # per ranker, before fusion
+    search_rerank_top: int = 30            # fused candidates the reranker scores
+    search_top_k: int = 5
+    rrf_k: int = 60
+    # "No relevant evidence" gate on the top reranker probability. Run 2 (T4, 2026-12-03): out-of-corpus
+    # questions <= 0.049, false-premise questions 0.10-0.16, answerable >= 0.343. 0.08 rejects the first group
+    # and lets false premises through to the answer step, which must correct them. Provisional: 6 negatives.
+    gate_min_rerank: float | None = 0.08
+
     @property
     def docs_dir(self) -> Path:
         return self.root / "documents" / "raw"
@@ -54,6 +69,23 @@ class Config:
     @property
     def results_dir(self) -> Path:
         return self.root / "results"
+
+    @property
+    def corpus_dir(self) -> Path:
+        return self.root / "corpus"
+
+    @property
+    def corpus_raw_dir(self) -> Path:
+        return self.corpus_dir / "raw"
+
+    @property
+    def search_dir(self) -> Path:
+        """Embeddings for one embedding model (folder name derived from the model id)."""
+        return self.corpus_dir / "search" / self.search_embed_id.replace("/", "__")
+
+    @property
+    def retrieval_benchmark_file(self) -> Path:
+        return REPO_DIR / "benchmarks" / "pilot_retrieval.jsonl"
 
     @property
     def benchmark_file(self) -> Path:

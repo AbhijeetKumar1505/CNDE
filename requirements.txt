@@ -3,8 +3,9 @@
 transformers>=4.51.0        # Qwen3 support starts at 4.51
 accelerate>=0.30
 bitsandbytes>=0.43          # 4-bit NF4 quantization
-sentence-transformers>=3.0  # BGE embeddings
-faiss-cpu>=1.8              # CPU index is enough for a few thousand chunks; avoids CUDA-version issues
+sentence-transformers>=5.0  # BGE-M3 embeddings + bge-reranker cross-encoder (pilot); BGE (v1)
+faiss-cpu>=1.8              # exact inner-product index; CPU is enough for ~12k verses and avoids CUDA-version issues
+indic-transliteration>=2.3  # Devanagari <-> IAST for lexical search over Sanskrit (pilot)
 pymupdf>=1.24               # PDF extraction (import name: fitz)
 python-docx>=1.1            # DOCX extraction
 gradio>=4.40

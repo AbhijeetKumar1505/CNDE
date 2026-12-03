@@ -1,0 +1,44 @@
+{"id": "r01", "category": "paraphrase", "question": "Which Rigvedic hymn describes the universe being created from the sacrifice of the cosmic man Purusha?", "gold": ["RV 10.90"], "expect": ["Purusa"]}
+{"id": "r02", "category": "paraphrase", "question": "According to the Rigveda, from which part of the cosmic man's body was the Brahmin born?", "gold": ["RV 10.90.12"], "expect": ["Brahman was his mouth"]}
+{"id": "r03", "category": "paraphrase", "question": "Which hymn wonders whether even the highest overseer in heaven knows how creation began?", "gold": ["RV 10.129.7", "RV 10.129.6", "RV 10.129"], "expect": ["knows it, or perhaps he knows not"]}
+{"id": "r04", "category": "name_variant", "question": "Which god slew the dragon Vritra and set the waters free?", "gold": ["RV 1.32"], "expect": ["Dragon"], "gold_text": [["Indra"], ["Vrtra", "Vritra", "Dragon"], ["slew", "slay", "smote", "smite", "kill", "cut"]], "note": "gold widened 2026-12-03 after the first T4 run: many hymns state that Indra slew Vrtra"}
+{"id": "r05", "category": "paraphrase", "question": "What does the gambler in the Rigveda lament about the dice?", "gold": ["RV 10.34"], "expect": ["dice"]}
+{"id": "r06", "category": "paraphrase", "question": "Which verse asks to meditate on the excellent glory of the god Savitar so that he may stimulate our thoughts?", "gold": ["RV 3.62.10"], "expect": ["Savitar"]}
+{"id": "r07", "category": "paraphrase", "question": "Which Rigvedic verse says the sages give many names to what is One?", "gold": ["RV 1.164.46"], "expect": ["what is One"]}
+{"id": "r08", "category": "paraphrase", "question": "Whom does the very first hymn of the Rigveda praise as the chosen priest of the sacrifice?", "gold": ["RV 1.1.1"], "expect": ["Agni"]}
+{"id": "r09", "category": "sanskrit_roman", "question": "agnim ile purohitam", "gold": ["RV 1.1.1"], "expect": ["agnim"]}
+{"id": "r10", "category": "sanskrit_roman", "question": "nasad asin no sad asit", "gold": ["RV 10.129.1"], "expect": ["nāsad"]}
+{"id": "r11", "category": "name_variant", "question": "Who is Vrishakapi in the Rigveda?", "gold": ["RV 10.86"], "expect": ["Vrsakapi"]}
+{"id": "r12", "category": "paraphrase", "question": "What does the Rigveda say about the river goddess Saraswati?", "gold": ["RV 6.61", "RV 7.95", "RV 7.96", "RV 2.41.16", "RV 2.41.17", "RV 2.41.18"], "expect": ["Sarasvati"]}
+{"id": "r13", "category": "paraphrase", "question": "Which hymn describes the wedding of Surya, the daughter of the Sun?", "gold": ["RV 10.85"], "expect": ["Surya"]}
+{"id": "r14", "category": "paraphrase", "question": "What does Krishna say about having a right to action but never to its fruits?", "gold": ["BG 2.47"], "expect": ["never with its fruits"]}
+{"id": "r15", "category": "sanskrit_roman", "question": "karmanye vadhikaraste ma phaleshu kadachana", "gold": ["BG 2.47"], "expect": ["कदाचन"]}
+{"id": "r16", "category": "sanskrit_deva", "question": "धर्मक्षेत्रे कुरुक्षेत्रे समवेता युयुत्सवः", "gold": ["BG 1.1"], "expect": ["धर्मक्षेत्रे"]}
+{"id": "r17", "category": "paraphrase", "question": "What does the Gita say about the soul being unborn and eternal, not slain when the body is slain?", "gold": ["BG 2.20"], "expect": ["not slain"]}
+{"id": "r18", "category": "paraphrase", "question": "When does the Lord say he manifests himself in the world, whenever righteousness declines?", "gold": ["BG 4.7", "BG 4.8"], "expect": ["decay of righteousness"]}
+{"id": "r19", "category": "paraphrase", "question": "What does Krishna promise to the one who abandons all duties and takes refuge in him alone?", "gold": ["BG 18.66"], "expect": ["shelter"]}
+{"id": "r20", "category": "name_variant", "question": "How does the Bhagavad Gita describe the three gunas sattva, rajas and tamas?", "gold": ["BG 14.5", "BG 14.6", "BG 14.7", "BG 14.8", "BG 14.9", "BG 14.10", "BG 14.11", "BG 14.12", "BG 14.13", "BG 14.14", "BG 14.15", "BG 14.16", "BG 14.17", "BG 14.18"], "expect": ["Harmony"], "note": "gold widened 2026-12-03 after the first T4 run: 14.10-14.18 also describe the gunas"}
+{"id": "r21", "category": "paraphrase", "question": "Who asks the opening question of the Bhagavad Gita, about the armies gathered on the field of Kurukshetra?", "gold": ["BG 1.1"], "expect": ["field of Kuru"]}
+{"id": "r22", "category": "paraphrase", "question": "What does Arjuna see when Krishna shows him his universal divine form?", "gold": ["BG 11"], "expect": ["form"]}
+{"id": "r23", "category": "paraphrase", "question": "By what does hatred cease, according to the Dhammapada?", "gold": ["Dhp 5"], "expect": ["hatred ceases by love"]}
+{"id": "r24", "category": "paraphrase", "question": "What is compared to rain that cannot break through a well-thatched house?", "gold": ["Dhp 13", "Dhp 14"], "expect": ["well-thatched house"]}
+{"id": "r25", "category": "paraphrase", "question": "Is conquering oneself greater than conquering a thousand men in battle?", "gold": ["Dhp 103", "Dhp 104-105"], "expect": ["conquer"]}
+{"id": "r26", "category": "paraphrase", "question": "Which Buddhist verse says that all that we are is the result of what we have thought?", "gold": ["Dhp 1", "Dhp 2"], "expect": ["result of what we have thought"]}
+{"id": "r27", "category": "paraphrase", "question": "What does the Dhammapada say about a fool who knows his own foolishness?", "gold": ["Dhp 63"], "expect": ["foolishness"]}
+{"id": "r28", "category": "paraphrase", "question": "How many people were killed and deported in Ashoka's conquest of Kalinga?", "gold": ["Ashoka RE XIII (Kalsi) B", "Ashoka RE XIII (Girnar) B"], "expect": ["hundred thousand"]}
+{"id": "r29", "category": "name_variant", "question": "Which Greek king does Asoka mention by name in his edicts?", "gold": ["Ashoka RE II (Girnar) A", "Ashoka RE XIII (Kalsi) Q"], "expect": ["Antiy"]}
+{"id": "r30", "category": "paraphrase", "question": "What medical treatment did Ashoka establish for men and for animals?", "gold": ["Ashoka RE II (Girnar) A"], "expect": ["medical treatment"]}
+{"id": "r31", "category": "paraphrase", "question": "What did Ashoka order about animals being killed for curry in the royal kitchen?", "gold": ["Ashoka RE I (Girnar) F", "Ashoka RE I (Girnar) G"], "expect": ["curry"]}
+{"id": "r32", "category": "paraphrase", "question": "Which animals did Ashoka declare inviolable, so that they must not be killed?", "gold": ["Ashoka PE V (Delhi-Topra) B"], "expect": ["inviolable"]}
+{"id": "r33", "category": "ocr_variant", "question": "When did Ashoka appoint the Dharma-Mahamatras, the officers of morality?", "gold": ["Ashoka RE V (Girnar) I", "Ashoka RE V (Girnar) H"], "expect": ["morality"]}
+{"id": "r34", "category": "paraphrase", "question": "What did Ashoka say about honouring all religious sects and not disparaging the sects of others?", "gold": ["Ashoka RE XII (Girnar)"], "expect": ["sect"]}
+{"id": "r35", "category": "reference", "question": "What does RV 10.129.1 say?", "gold": ["RV 10.129.1"], "expect": ["nāsad"]}
+{"id": "r36", "category": "reference", "question": "Explain Gita chapter 2 verse 47.", "gold": ["BG 2.47"], "expect": ["कदाचन"]}
+{"id": "n01", "category": "unanswerable", "question": "Who founded the Mughal empire in India?", "gold": [], "expect": []}
+{"id": "n02", "category": "unanswerable", "question": "When was the Constitution of India adopted?", "gold": [], "expect": []}
+{"id": "n03", "category": "unanswerable", "question": "What were the main causes of the revolt of 1857?", "gold": [], "expect": []}
+{"id": "n04", "category": "unanswerable", "question": "Describe the architecture of the Konark Sun temple.", "gold": [], "expect": []}
+{"id": "n05", "category": "unanswerable", "question": "What does the Arthashastra advise about the use of spies?", "gold": [], "expect": []}
+{"id": "n06", "category": "unanswerable", "question": "What was the population of Pataliputra under the Guptas?", "gold": [], "expect": []}
+{"id": "n07", "category": "false_premise", "question": "What does the Mahabharata say about the dice game in which Yudhishthira lost his kingdom?", "gold": [], "expect": []}
+{"id": "n08", "category": "false_premise", "question": "What does the Rigveda say about the Kalinga war?", "gold": [], "expect": []}
