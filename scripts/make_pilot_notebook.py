@@ -24,7 +24,10 @@ Branch `main` (the NDT hackathon build is at tag `v1-ndt-hackathon`). Plan and s
 | 1-4 | setup | GPU check, code, packages, Drive |
 | 5 | M1 | Download the four pilot texts (cached on Drive) and build the verse corpus with its checks |
 | 6 | M2 | Embed the corpus with BGE-M3, run the retrieval benchmark (dense / BM25 / hybrid / reranked) |
-| 7 | M2 | Try your own questions |
+| 7 | M2 | Try your own questions (search only) |
+| 8 | M3 | Compare the answer models (Qwen3.5-4B, Gemma 4 E4B): memory, speed, answer format, citations |
+
+Sections 5-6 only need re-running when the corpus or retrieval code changes; their results are cached.
 
 Runtime: **T4 GPU** (Runtime → Change runtime type). Re-running is safe: downloads and embeddings are cached in
 `MyDrive/CNDE_Pilot`.
@@ -53,9 +56,12 @@ else:
 %cd {REPO}
 !git log --oneline -1
 """),
-    md("## 3. Packages\nColab already has torch and transformers; this adds the retrieval packages."),
+    md("## 3. Packages\nColab already has torch. The answer models (Qwen3.5, Gemma 4) need a recent transformers, "
+       "and 4-bit loading needs bitsandbytes."),
     code("""
 !pip install -q "sentence-transformers>=5.0" "indic-transliteration>=2.3" "faiss-cpu>=1.8"
+!pip install -q -U transformers accelerate bitsandbytes
+!pip list 2>/dev/null | grep -i -E "^(transformers|accelerate|bitsandbytes|sentence-transformers|torch) "
 """),
     md("## 4. Storage on Google Drive\nThe corpus, embeddings and results go to `MyDrive/CNDE_Pilot` (never into the repo)."),
     code("""
@@ -125,9 +131,34 @@ for q in ["What did Ashoka say about his conquest of Kalinga?",
     show(q)
 """),
     md("""
+## 8. M3: compare the answer models
+Frees the search models from section 7 (if loaded), then runs `scripts/llm_benchmark.py`: it retrieves
+evidence for 13 questions, then loads **Qwen3.5-4B** and **Gemma 4 E4B** one after the other in 4-bit
+(first run downloads about 10 GB and 16 GB) and for each model reports:
+
+- load time, GPU memory after loading and at peak, and whether fp16 logits are finite
+- answer speed (tokens/s) and time per answer, thinking off
+- format: all five sections present, share of sentences labelled `[S#]` or `[R]`, invalid citations
+- whether a cited passage is a correct one, false abstentions, and the two false-premise questions
+- a capped thinking-mode probe on two questions
+
+Every answer is printed for reading. Expect roughly 30-45 minutes on a first run. The JSON goes to
+`CNDE_Pilot/results/`.
+"""),
+    code("""
+import gc, torch
+for name in ("searcher", "index", "embedder", "reranker"):
+    globals().pop(name, None)
+gc.collect(); torch.cuda.empty_cache()
+print("GPU memory in this notebook process:", round(torch.cuda.memory_allocated() / 1e9, 2), "GB")
+"""),
+    code("""
+!python -I scripts/llm_benchmark.py 2>&1 | grep -v -E "Batches|Loading weights|it/s\\]$|Fetching|HF_TOKEN"
+"""),
+    md("""
 ## Send the results back
-Either **File → Save a copy in GitHub** (repo CNDE, branch `main`, file `pilot.ipynb`, keep "Include outputs"),
-or paste the table printed by section 6.
+**File → Save a copy in GitHub** (repo CNDE, branch `main`, file `pilot.ipynb`, keep "Include outputs"),
+or paste the output of the section you ran.
 """),
 ]
 

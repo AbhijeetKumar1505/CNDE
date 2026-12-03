@@ -58,6 +58,12 @@ class Config:
     # and lets false premises through to the answer step, which must correct them. Provisional: 6 negatives.
     gate_min_rerank: float | None = 0.08
 
+    # Pilot answer model (src/llm.py, src/answer.py). Candidates compared in M3; both 4-bit NF4 on the T4.
+    answer_llm_ids: tuple[str, ...] = ("Qwen/Qwen3.5-4B", "google/gemma-4-E4B-it")
+    answer_compute_dtype: str = "float16"  # T4 has no fast bf16; logits are checked for inf/NaN at load
+    answer_max_new_tokens: int = 600
+    thinking_max_new_tokens: int = 1500    # cap for the thinking probe (and the M5 reasoning step)
+
     @property
     def docs_dir(self) -> Path:
         return self.root / "documents" / "raw"

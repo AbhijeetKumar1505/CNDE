@@ -106,7 +106,8 @@ class Searcher:
             hits.append({"rank": rank, "id": r["id"], "work": r["work"], "division": r["division"],
                          "via": "reference" if i in references else mode,
                          "rerank_score": round(rerank_scores[i], 4) if i in rerank_scores else None,
-                         "text": r["text"], "flags": r["flags"], "index": i})
+                         "text": r["text"], "flags": r["flags"], "source": r["source"],
+                         "speaker": r.get("speaker"), "index": i})
         return {"question": question, "mode": mode, "rankers": used, "references": len(references),
                 "top_rerank_score": round(top_score, 4) if top_score is not None else None,
                 "gated": gated, "hits": [] if gated else hits, "candidates": hits if gated else None,

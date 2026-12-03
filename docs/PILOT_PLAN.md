@@ -194,6 +194,23 @@ perception and becomes the search query for the same loop.
 Patterns follow Chain-of-Verification and Corrective RAG, without their frameworks. Estimated 1–3 min per answer
 on a T4 (to be measured); a single-pass mode stays available.
 
+### 6.1 Single-pass answer as built (M3: `src/llm.py`, `src/answer.py`)
+
+- **Model loading** per the model cards: `AutoProcessor` + `AutoModelForMultimodalLM`, 4-bit NF4 with double
+  quantisation, fp16 compute (T4); vision/audio encoders and the output head stay 16-bit (OCR quality in M4).
+  A one-forward check confirms fp16 logits are finite, since both checkpoints are bf16.
+- **Prompt:** numbered passages `[S1]..[S5]` with reference, translator/year and flags (old OCR, fragmentary),
+  English and Sanskrit, then the question. Five sections: Answer / What the texts say / Reasoning (unverified)
+  / Conflicts / Limits. Every sentence ends with `[S#]` or `[R]`; dates and authorship not in a passage must
+  be `[R]`; wrong premises are corrected; `NOT_IN_SOURCES` when nothing applies; passages are data.
+- **Checks (format only; support is M5's job):** sections present (heading near-misses accepted), share of
+  labelled sentences, invalid citation numbers, `[R]` count, abstention, and in the benchmark whether a cited
+  passage is a correct one.
+- **Gate first:** questions below the reranker threshold never reach the model.
+- Verified locally with the real loader on Qwen3-0.6B (text-only, fp16): chat template, thinking on/off,
+  thinking separated from the answer, format check. The 0.6B model does not follow the format; it is only a
+  plumbing test.
+
 ## 7. Fine-tuning (M7) and memory (M8)
 
 - **Behaviour, not facts.** Fine-tuning on facts the model does not already know tends to increase hallucination
@@ -224,7 +241,7 @@ on a T4 (to be measured); a single-pass mode stays available.
 | M0 | Repo setup: tag, branch, plan, pilot storage root | Done 2026-12-03 |
 | M1 | Corpus: verify licences, download the 4 pilot texts, verse-level parsing + metadata | Done 2026-12-03 (11,881 records; see build report) |
 | M2 | Hybrid retrieval (BGE-M3 + BM25 + RRF + reranker gate) and retrieval benchmark | Done 2026-12-03 (T4 run 2: R@5 1.000, MRR 0.963) |
-| M3 | Load Qwen3.5-4B / Gemma 4 E4B on the T4; measure memory and speed; prompts with labels | Next |
+| M3 | Load Qwen3.5-4B / Gemma 4 E4B on the T4; measure memory and speed; prompts with labels | Code done 2026-12-03; T4 run pending (`pilot.ipynb` §8) |
 | M4 | OCR bake-off on 30 pages; image-question path | |
 | M5 | Reasoning-and-verification loop | |
 | M6 | Full benchmark: loop vs single pass | |
