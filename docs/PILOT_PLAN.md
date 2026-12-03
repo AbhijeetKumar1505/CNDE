@@ -75,6 +75,20 @@ tokens take about 80 s, so thinking is capped and used only in the reasoning ste
 - **Gate:** reranker score (or dense cosine), never the RRF score: RRF uses ranks only, so the top passage of an
   unanswerable question scores the same as that of an answerable one.
 
+### 4.1 As built (M2, `src/search/`)
+
+1. **Explicit references first:** "RV 10.90.12", "Rigveda 10.90" (whole hymn), "Gita chapter 2 verse 47",
+   "Dhammapada 5", "Rock Edict XIII" are looked up directly and bypass the gate.
+2. **Three rankers, fused by RRF (k = 60):** BGE-M3 dense (FAISS exact inner product on normalised vectors);
+   BM25 over spelling-normalised words (Kṛṣṇa / Krishna / Krsna → `krsna`); BM25 over Sanskrit character
+   4-grams, used only for query words outside the English vocabulary, so sandhi-joined forms still match
+   ("karmanye vadhikaraste" → कर्मण्येवाधिकारस्ते).
+3. **Rerank** the top 30 with bge-reranker-v2-m3; its sigmoid probability is the gate score.
+- BGE-M3's own sparse output (FlagEmbedding) is not used: BM25 already covers keyword matching, and it avoids a
+  dependency with a history of breaking on new transformers releases.
+- Benchmark: `benchmarks/pilot_retrieval.jsonl`, 36 answerable questions (paraphrase, spelling variants, Sanskrit
+  in Roman and Devanagari script, OCR variants, explicit references) and 8 the corpus cannot answer.
+
 ## 5. Corpus (public domain or open licence only; licence checked and recorded per file before download)
 
 | Tier | Works (candidates) |
@@ -166,7 +180,7 @@ on a T4 (to be measured); a single-pass mode stays available.
 |---|---|---|
 | M0 | Repo setup: tag, branch, plan, pilot storage root | Done 2026-12-03 |
 | M1 | Corpus: verify licences, download the 4 pilot texts, verse-level parsing + metadata | Done 2026-12-03 (11,881 records; see build report) |
-| M2 | Hybrid retrieval (BGE-M3 + BM25 + RRF + reranker gate) and retrieval benchmark | Next |
+| M2 | Hybrid retrieval (BGE-M3 + BM25 + RRF + reranker gate) and retrieval benchmark | Code done 2026-12-03; T4 run pending (`pilot.ipynb` §6) |
 | M3 | Load Qwen3.5-4B / Gemma 4 E4B on the T4; measure memory and speed; prompts with labels | |
 | M4 | OCR bake-off on 30 pages; image-question path | |
 | M5 | Reasoning-and-verification loop | |

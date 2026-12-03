@@ -45,6 +45,16 @@ class Config:
     max_input_tokens: int = 4096
     max_new_tokens: int = 512
 
+    # Pilot retrieval (src/search): dense + BM25 fused by RRF, then a cross-encoder reranker and gate
+    search_embed_id: str = "BAAI/bge-m3"
+    search_query_prompt: str = ""          # BGE-M3 needs no query instruction
+    search_rerank_id: str = "BAAI/bge-reranker-v2-m3"
+    search_candidates: int = 50            # per ranker, before fusion
+    search_rerank_top: int = 30            # fused candidates the reranker scores
+    search_top_k: int = 5
+    rrf_k: int = 60
+    gate_min_rerank: float | None = None   # set from the retrieval benchmark; None = no gate
+
     @property
     def docs_dir(self) -> Path:
         return self.root / "documents" / "raw"
@@ -64,6 +74,15 @@ class Config:
     @property
     def corpus_raw_dir(self) -> Path:
         return self.corpus_dir / "raw"
+
+    @property
+    def search_dir(self) -> Path:
+        """Embeddings for one embedding model (folder name derived from the model id)."""
+        return self.corpus_dir / "search" / self.search_embed_id.replace("/", "__")
+
+    @property
+    def retrieval_benchmark_file(self) -> Path:
+        return REPO_DIR / "benchmarks" / "pilot_retrieval.jsonl"
 
     @property
     def benchmark_file(self) -> Path:
