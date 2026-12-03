@@ -1,3 +1,8 @@
+> **Branch `pilot/indian-history` — work in progress.** CNDE is being turned into a pilot for grounded question
+> answering on Indian history, with ancient texts as the primary sources (text + OCR + vision, a bounded
+> reasoning-and-verification loop, and behaviour fine-tuning). Plan and status: [docs/PILOT_PLAN.md](docs/PILOT_PLAN.md).
+> Everything below describes the NDT hackathon build, preserved unchanged at git tag `v1-ndt-hackathon`.
+
 # CNDE NDT Document QA — Grounded RAG with Automated Verification
 
 Prototype for the CNDE (IIT Madras) AI/ML hackathon. Ask questions about Non-Destructive Testing (NDT)

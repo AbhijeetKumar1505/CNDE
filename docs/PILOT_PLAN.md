@@ -1,0 +1,160 @@
+# CNDE Pilot — Grounded Q&A on Indian History (plan)
+
+Approved 2026-12-03. Solo project (owner: Abhijeet). Branch `pilot/indian-history`; the NDT hackathon
+build is preserved at tag `v1-ndt-hackathon`.
+
+**Goal.** Answer questions about Indian history with ancient texts as the primary sources. The system combines
+retrieval (RAG), OCR and vision (scanned books and user-uploaded images), a fine-tuned small model, and a
+bounded loop in which the model reasons, searches again and verifies its own inferences instead of relying
+only on the first retrieval.
+
+**Working rules (carried over).** One milestone at a time; each is built, run on a Colab T4 and reported with
+measured results. No fabricated numbers. No documents, weights, indexes or credentials in the public repo.
+No LangChain / LlamaIndex / agent frameworks.
+
+## 1. Decisions (resolved 2026-12-03)
+
+| # | Question | Decision |
+|---|---|---|
+| 1 | Repo | Same repo; tag `v1-ndt-hackathon`; build on branch `pilot/indian-history` |
+| 2 | "Memo" | Both: fine-tuning (model behaviour, M7) and session memory of past conversations (M8) |
+| 3 | The loop's research | Corpus only to start; live Wikipedia lookups (labelled as encyclopaedia) are a later option |
+| 4 | Compute | Colab T4 (16 GB), as before; no fixed deadline |
+| 5 | Languages | Answers in English; questions in English, with Sanskrit/IAST terms recognised |
+
+## 2. How answers treat sources
+
+Scriptures are primary sources for **what the texts say** (belief, practice, ideas). On their own they do not
+date the texts or establish historical events, and several topics are contested (dating of texts, migrations,
+historicity of the epics). Stating tradition as fact fails, and so does dismissing it. Every sentence in an
+answer therefore carries one label:
+
+| Label | Meaning | Citation |
+|---|---|---|
+| **Text says** | What a primary text states | Verse reference (e.g. RV 10.90.12), translator, edition |
+| **Scholarship says** | Historical / archaeological interpretation | The secondary source |
+| **Reasoning** | The model's own inference | Shown, marked unverified unless the loop finds support |
+
+Contested questions present each view together with who holds it. A small (4B) model invents dates and verse
+numbers confidently, so the reasoning step may plan, connect and infer, but every factual claim it adds must
+be found in a source or stay labelled "unverified".
+
+## 3. Models
+
+| Role | Primary | Fallback | Why |
+|---|---|---|---|
+| Text + vision, one model | `Qwen/Qwen3.5-4B` | `google/gemma-4-E4B-it`, then `Qwen/Qwen3-VL-4B-Instruct` | Apache 2.0; text, image, video input; switchable thinking mode; vendor-reported OCRBench 85.0, OmniDocBench 86.2; about 3 GB at 4-bit (third-party estimate). One model instead of LLM + VLM leaves T4 memory for the embedder, reranker and attention cache |
+| OCR for scanned books | Decided by a bake-off on 30 of our own pages: Tesseract (san+hin+eng), Surya, the VLM above | — | No reliable page-level Sanskrit benchmark exists (see §3.1) |
+| Embeddings | `BAAI/bge-m3` | `Qwen/Qwen3-Embedding-0.6B` | Multilingual; dense and sparse (keyword-style) scores from one model |
+| Reranker | `BAAI/bge-reranker-v2-m3` | — | Multilingual cross-encoder; its score drives the "no relevant evidence" gate |
+| Transliteration | `indic-transliteration` (Devanagari ↔ IAST ↔ ASCII) | — | Name variants: Kṛṣṇa / Krishna / Krsna |
+
+**Risks checked first at M3.** Qwen3.5 needs the development version of `transformers` and uses a newer
+attention design; whether it runs well in 4-bit on a T4 (Turing) is unverified. It thinks by default and its
+card recommends very long outputs; at the ~12 tokens/s measured for Qwen3-4B on the T4, 1,000 reasoning
+tokens take about 80 s, so thinking is capped and used only in the reasoning step.
+
+### 3.1 OCR evidence (why a bake-off)
+
+- A June 2026 study on 300 real printed Sanskrit-typeset images: the best open model was Qwen3-VL-8B
+  (chrF++ 75.2, mean CER 9.3); olmOCR-7B fell to 40.5 and DeepSeek-OCR to 10.4; English OCR rankings did not
+  transfer to Devanagari. The images are words and short phrases, not full pages.
+- Sarvam's own Indic OCR benchmark (vendor-run): Sanskrit 62.86 for Gemma 4, 60.25 for Surya OCR 2, 84.05 for
+  Sarvam Vision 2.1, which appears to be API-only (user images would go to a third party).
+- Policy: use already-digital texts (GRETIL, Wikisource, SuttaCentral, Project Gutenberg) wherever they exist;
+  OCR only for undigitised books and user-uploaded images.
+
+## 4. Retrieval
+
+- **Chunk unit:** a verse or hymn, never a page. Metadata: work, tradition, verse reference, language, script,
+  translator, year, edition, source tier, licence.
+- **Index forms per verse:** Devanagari, IAST, English translation. Sanskrit retrieval is a known weak spot for
+  multilingual embedders (GitaDB, 2025), so English translations carry most of the retrieval.
+- **Hybrid search:** dense (BGE-M3) + BM25 over ASCII-folded IAST and English, merged with Reciprocal Rank
+  Fusion for ranking. Names, verse references and Sanskrit terms are exact-match lookups where BM25 is strong.
+- **Gate:** reranker score (or dense cosine), never the RRF score: RRF uses ranks only, so the top passage of an
+  unanswerable question scores the same as that of an answerable one.
+
+## 5. Corpus (public domain or open licence only; licence checked and recorded per file before download)
+
+| Tier | Works (candidates) |
+|---|---|
+| Vedic | Griffith's Rigveda; Müller's Upanishads (Sacred Books of the East) |
+| Epics | Griffith's Ramayana; Ganguli's Mahabharata; Bhagavad Gita in Sanskrit with Telang's translation |
+| Buddhist | Pali canon from SuttaCentral (Sujato's translations); Müller's Dhammapada |
+| Jain | Jacobi's Jaina Sutras |
+| Statecraft / law | Arthashastra (Shamasastry); Manusmriti (Bühler) |
+| Non-scriptural primary | Ashokan edicts (Hultzsch); Megasthenes (McCrindle); Faxian (Legge); Xuanzang (Beal) |
+| Scholarship | Open problem: modern histories are copyrighted. Options: Wikipedia (CC BY-SA, labelled encyclopaedia), open-access papers |
+
+**Pilot scope (M1):** Rigveda, Bhagavad Gita, Dhammapada, Ashokan edicts — four traditions plus one
+non-scriptural check. Texts and indexes stay out of the repo (Drive folder `CNDE_Pilot`).
+
+## 6. Reasoning-and-verification loop (plain Python, at most 2 rounds)
+
+1. **Plan:** split the question into sub-questions and search terms, including Sanskrit/IAST variants.
+2. **Retrieve** per sub-question: hybrid search → rerank → gate.
+3. **Draft** with capped thinking; each sentence tagged with a source id or as reasoning.
+4. **Verify each claim:**
+   - rule-based: the citation exists, the verse reference exists in the corpus, numbers and dates match;
+   - support: the cited text actually supports the claim;
+   - each reasoning claim triggers its own search → supported: becomes cited; contradicted: removed and
+     reported; not found: kept, labelled unverified.
+5. **Second round** only if gaps remain.
+6. **Answer sections:** What the texts say / What historians say / Reasoning (unverified) / Conflicts / Limits.
+
+**Image questions:** the VLM reads (OCR) and describes the image; the description is labelled as the model's
+perception and becomes the search query for the same loop.
+
+Patterns follow Chain-of-Verification and Corrective RAG, without their frameworks. Estimated 1–3 min per answer
+on a T4 (to be measured); a single-pass mode stays available.
+
+## 7. Fine-tuning (M7) and memory (M8)
+
+- **Behaviour, not facts.** Fine-tuning on facts the model does not already know tends to increase hallucination
+  (Gekhman et al., 2024); facts stay in retrieval.
+- **QLoRA on the T4** teaches: verse-citation format, the three labels, abstention, transliteration handling.
+- **Data (RAFT-style):** question + correct passage + distractor passages → cited answer. 1–2k examples generated
+  from the corpus with an open-weight model (closed-API terms often forbid training on outputs), filtered by the
+  verifier; about 100 hand-checked.
+- **Keep rule:** the fine-tuned model replaces the base model only if it scores better on the held-out benchmark.
+- **Session memory (M8):** a short per-session summary and the previous questions, passed as context; stored
+  locally, never in the repo.
+
+## 8. Evaluation
+
+- **About 60 hand-written questions:** verse lookup; across texts; dating (must give the scholarly range and
+  the traditional view); contested topics; false premises (e.g. "Why did Ashoka compose the Rigveda?"); not in
+  the corpus; image questions; prompt injection.
+- **Metrics:** Recall@k, MRR; verse-level citation correctness; claim support; label accuracy;
+  unverified-claim rate; OCR character error rate; latency.
+- **Comparisons:** loop vs single pass; fine-tuned vs base. All measured, never estimated.
+- **Single annotator (known limitation):** a script checks that every expected fact appears in its gold verse;
+  a random 20% is re-graded a few days later and the agreement is reported.
+
+## 9. Milestones
+
+| # | Milestone | Status |
+|---|---|---|
+| M0 | Repo setup: tag, branch, plan, pilot storage root | Done 2026-12-03 |
+| M1 | Corpus: verify licences, download the 4 pilot texts, verse-level parsing + metadata | Next |
+| M2 | Hybrid retrieval (BGE-M3 + BM25 + RRF + reranker gate) and retrieval benchmark | |
+| M3 | Load Qwen3.5-4B / Gemma 4 E4B on the T4; measure memory and speed; prompts with labels | |
+| M4 | OCR bake-off on 30 pages; image-question path | |
+| M5 | Reasoning-and-verification loop | |
+| M6 | Full benchmark: loop vs single pass | |
+| M7 | QLoRA fine-tuning; kept only if it wins | |
+| M8 | Gradio app: text + image upload, session memory | |
+
+## Sources
+
+- Can OCR-VLMs Read Devanagari? (arXiv 2606.29213): https://arxiv.org/pdf/2606.29213 — repo: https://github.com/Aditya-PS-05/devanagari-ocr-benchmark
+- Sarvam Vision 2.1 Indic OCR bench: https://www.sarvam.ai/blogs/sarvam-vision-2-1
+- Qwen3.5-4B model card: https://huggingface.co/Qwen/Qwen3.5-4B
+- Artificial Analysis, Qwen3.5 small models: https://artificialanalysis.ai/articles/qwen3-5-small-models
+- Gemma 4 model card: https://ai.google.dev/gemma/docs/core/model_card_4
+- GitaDB / Sanskrit retrieval (MRL 2025): https://preview.aclanthology.org/vol-to-evt/2025.mrl-main.24.pdf
+- Gekhman et al., "Does Fine-Tuning LLMs on New Knowledge Encourage Hallucinations?" (EMNLP 2024)
+- Zhang et al., "RAFT: Adapting Language Model to Domain Specific RAG" (2024)
+- Dhuliawala et al., "Chain-of-Verification Reduces Hallucination in Large Language Models" (2023)
+- Yan et al., "Corrective Retrieval Augmented Generation" (2024)

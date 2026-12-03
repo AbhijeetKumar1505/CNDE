@@ -2,15 +2,17 @@
 
 Storage root resolution order:
   1. CNDE_ROOT environment variable, if set.
-  2. /content/drive/MyDrive/CNDE_Hackathon when Google Drive is mounted (persistent).
+  2. /content/drive/MyDrive/CNDE_Pilot when Google Drive is mounted (persistent).
   3. <repo>/workspace locally (git-ignored).
+The pilot uses its own Drive folder so its corpus and indexes never mix with the NDT hackathon data
+(still in CNDE_Hackathon; that build is preserved at git tag v1-ndt-hackathon).
 """
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
 REPO_DIR = Path(__file__).resolve().parent.parent
-DRIVE_ROOT = Path("/content/drive/MyDrive/CNDE_Hackathon")
+DRIVE_ROOT = Path("/content/drive/MyDrive/CNDE_Pilot")
 
 
 def _default_root() -> Path:
