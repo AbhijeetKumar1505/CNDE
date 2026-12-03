@@ -1,7 +1,8 @@
-> **Branch `pilot/indian-history` — work in progress.** CNDE is being turned into a pilot for grounded question
-> answering on Indian history, with ancient texts as the primary sources (text + OCR + vision, a bounded
-> reasoning-and-verification loop, and behaviour fine-tuning). Plan and status: [docs/PILOT_PLAN.md](docs/PILOT_PLAN.md).
-> Everything below describes the NDT hackathon build, preserved unchanged at git tag `v1-ndt-hackathon`.
+> **Work in progress: CNDE is now a pilot for grounded question answering on Indian history**, with ancient texts
+> as the primary sources (text + OCR + vision, a bounded reasoning-and-verification loop, and behaviour
+> fine-tuning). Plan, status and measured results: [docs/PILOT_PLAN.md](docs/PILOT_PLAN.md). Colab notebook:
+> [pilot.ipynb](https://colab.research.google.com/github/AbhijeetKumar1505/CNDE/blob/main/pilot.ipynb).
+> Everything below describes the earlier NDT hackathon build, preserved unchanged at git tag `v1-ndt-hackathon`.
 
 # CNDE NDT Document QA — Grounded RAG with Automated Verification
 

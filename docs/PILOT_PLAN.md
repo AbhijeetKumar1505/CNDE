@@ -1,7 +1,7 @@
 # CNDE Pilot — Grounded Q&A on Indian History (plan)
 
-Approved 2026-12-03. Solo project (owner: Abhijeet). Branch `pilot/indian-history`; the NDT hackathon
-build is preserved at tag `v1-ndt-hackathon`.
+Approved 2026-12-03. Solo project (owner: Abhijeet). Developed on `main` (M0–M2 were built on
+`pilot/indian-history` and merged); the NDT hackathon build is preserved at tag `v1-ndt-hackathon`.
 
 **Goal.** Answer questions about Indian history with ancient texts as the primary sources. The system combines
 retrieval (RAG), OCR and vision (scanned books and user-uploaded images), a fine-tuned small model, and a
@@ -16,7 +16,7 @@ No LangChain / LlamaIndex / agent frameworks.
 
 | # | Question | Decision |
 |---|---|---|
-| 1 | Repo | Same repo; tag `v1-ndt-hackathon`; build on branch `pilot/indian-history` |
+| 1 | Repo | Same repo; tag `v1-ndt-hackathon`; work on `main` (changed from a pilot branch after M2: Colab cannot open or save to a branch name containing `/`) |
 | 2 | "Memo" | Both: fine-tuning (model behaviour, M7) and session memory of past conversations (M8) |
 | 3 | The loop's research | Corpus only to start; live Wikipedia lookups (labelled as encyclopaedia) are a later option |
 | 4 | Compute | Colab T4 (16 GB), as before; no fixed deadline |
