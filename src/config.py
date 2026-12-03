@@ -53,7 +53,10 @@ class Config:
     search_rerank_top: int = 30            # fused candidates the reranker scores
     search_top_k: int = 5
     rrf_k: int = 60
-    gate_min_rerank: float | None = None   # set from the retrieval benchmark; None = no gate
+    # "No relevant evidence" gate on the top reranker probability. Run 2 (T4, 2026-12-03): out-of-corpus
+    # questions <= 0.049, false-premise questions 0.10-0.16, answerable >= 0.343. 0.08 rejects the first group
+    # and lets false premises through to the answer step, which must correct them. Provisional: 6 negatives.
+    gate_min_rerank: float | None = 0.08
 
     @property
     def docs_dir(self) -> Path:

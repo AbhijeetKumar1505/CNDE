@@ -111,6 +111,27 @@ this run (r04: any verse stating Indra slew Vṛtra; r20: BG 14.5–14.18).
 **Fixes for run 2:** the reranker reads the Sanskrit in both scripts; new mode `hybrid_rerank_rrf` fuses the
 reranker's order with the hybrid order; per-question top-10 ids are saved so runs can be re-scored.
 
+**Run 2 (2026-12-03, commit 0daf412; same embeddings, corrected gold):**
+
+| Mode | R@1 | R@3 | R@5 | R@10 | MRR@10 | Median ms |
+|---|---|---|---|---|---|---|
+| dense | 0.735 | 0.824 | 0.853 | 0.853 | 0.782 | 36.1 |
+| lexical | 0.647 | 0.794 | 0.853 | 0.853 | 0.729 | 2.1 |
+| hybrid (RRF) | 0.765 | 0.853 | 0.971 | 0.971 | 0.830 | 27.9 |
+| dense + rerank | 0.794 | 0.824 | 0.853 | 0.853 | 0.816 | 264.7 |
+| **hybrid + rerank (default)** | **0.941** | **0.971** | **1.000** | **1.000** | **0.963** | 258.4 |
+| hybrid + rerank, RRF-fused | 0.824 | 0.941 | 0.971 | 1.000 | 0.894 | 264.6 |
+
+- Recall@5 by type for the default: paraphrase, spelling variant, OCR variant, Sanskrit (Roman) and Sanskrit
+  (Devanagari) all 1.0; reference resolver 2/2.
+- Gate (top reranker probability): out-of-corpus 0.0000–0.049 (6 questions), false premise 0.10 and 0.16,
+  answerable 0.343–0.99 (median 0.854). Threshold set to **0.08** (`gate_min_rerank`): catches all six
+  out-of-corpus questions with no false abstentions, and passes false premises to the answer step, which has
+  related evidence to correct them with (e.g. Kalinga is in Rock Edict XIII, not the Rigveda).
+- Caveats: 34 answerable questions (one question = 2.9 points), written by the developer side, and two gold
+  labels were corrected after run 1. A held-out set written independently is needed before claiming these
+  numbers generalise (planned for M6).
+
 ## 5. Corpus (public domain or open licence only; licence checked and recorded per file before download)
 
 | Tier | Works (candidates) |
@@ -202,8 +223,8 @@ on a T4 (to be measured); a single-pass mode stays available.
 |---|---|---|
 | M0 | Repo setup: tag, branch, plan, pilot storage root | Done 2026-12-03 |
 | M1 | Corpus: verify licences, download the 4 pilot texts, verse-level parsing + metadata | Done 2026-12-03 (11,881 records; see build report) |
-| M2 | Hybrid retrieval (BGE-M3 + BM25 + RRF + reranker gate) and retrieval benchmark | Code done 2026-12-03; T4 run pending (`pilot.ipynb` §6) |
-| M3 | Load Qwen3.5-4B / Gemma 4 E4B on the T4; measure memory and speed; prompts with labels | |
+| M2 | Hybrid retrieval (BGE-M3 + BM25 + RRF + reranker gate) and retrieval benchmark | Done 2026-12-03 (T4 run 2: R@5 1.000, MRR 0.963) |
+| M3 | Load Qwen3.5-4B / Gemma 4 E4B on the T4; measure memory and speed; prompts with labels | Next |
 | M4 | OCR bake-off on 30 pages; image-question path | |
 | M5 | Reasoning-and-verification loop | |
 | M6 | Full benchmark: loop vs single pass | |
