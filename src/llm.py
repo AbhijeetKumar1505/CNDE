@@ -54,8 +54,13 @@ def _dtype_kwarg() -> str:
     return "dtype" if (major, minor) >= (4, 56) else "torch_dtype"
 
 
-def split_thinking(text: str) -> tuple[str, str]:
-    """(answer, thinking) from raw decoded output."""
+def split_thinking(text: str, opened_in_prompt: bool = False) -> tuple[str, str]:
+    """(answer, thinking) from raw decoded output. With thinking on, Qwen's chat template puts the opening
+    <think> in the prompt, so the output holds only "... </think> answer" (or no tag at all if the token cap
+    was reached mid-thought): `opened_in_prompt` handles that case."""
+    if opened_in_prompt and "<think>" not in text:
+        head, sep, tail = text.partition("</think>")
+        return (tail.strip(), head.strip()) if sep else ("", text.strip())
     thinking = []
     for pattern in _THINK:
         thinking += [m.group(1).strip() for m in pattern.finditer(text)]
@@ -129,7 +134,8 @@ class LLM:
         seconds = time.perf_counter() - t0
         new = out[0][n_in:]
         raw = self.processor.decode(new, skip_special_tokens=False)
-        answer, thoughts = split_thinking(raw)
+        prompt_tail = self.processor.decode(inputs["input_ids"][0][-4:], skip_special_tokens=False)
+        answer, thoughts = split_thinking(raw, opened_in_prompt=thinking and prompt_tail.rstrip().endswith("<think>"))
         for t in self.special:
             answer = answer.replace(t, "")
         n_new = int(new.shape[-1])

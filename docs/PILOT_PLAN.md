@@ -217,6 +217,47 @@ on a T4 (to be measured); a single-pass mode stays available.
   thinking separated from the answer, format check. The 0.6B model does not follow the format; it is only a
   plumbing test.
 
+### 6.2 M3 measured (Colab T4, 2026-12-03; transformers 5.25.1, bitsandbytes 0.50.2)
+
+13 questions (10 answerable, 2 false premises, 1 out of corpus: gated, never reached a model); same retrieved
+evidence for both models; 4-bit NF4, fp16 compute, greedy, thinking off.
+
+| | Qwen3.5-4B | Gemma 4 E4B |
+|---|---|---|
+| Load (incl. first download) | 174 s | 308 s |
+| GPU memory after load / peak | 3.31 / 3.63 GB | 9.31 / 9.66 GB |
+| fp16 logits finite | yes | yes |
+| Median decode speed | 11.8 tok/s | 7.5 tok/s |
+| Median time per answer | 36.6 s | 36.8 s |
+| All five sections | 12/12 | 12/12 |
+| Mean share of labelled sentences | 0.872 | 0.926 |
+| Invalid citation numbers | 0 | 0 |
+| Cites a correct passage (answerable) | 10/10 | 10/10 |
+| False abstentions | 0 | 0 |
+| Thinking probe (2 questions, cap 1,500) | hit the cap both times, 124 s each | finished in ~1,080 tokens, ~143 s each |
+
+**Reading the answers** (developer's reading of all 24; to be replaced by M5's verifier):
+- Qwen3.5-4B reasoned better on the hard cases: it identified Antiyoga, "the Yona king", as the Greek king
+  (r29) and corrected the Kalinga/Rigveda premise with the right context (n08). At least 4 of its 28 `[R]`
+  claims are wrong: Anantavijaya called "a name of the dice" (it is Yudhishthira's conch; the passage says
+  "blew"); the Gita called "distinct from the Mahabharata" (it is part of it); the Kalinga war put in the
+  "4th century BCE" (contradicting its own 261 BCE); "Dharma-Mahamatra" called a modern term (it is the
+  edicts' own word). One cited sentence turned the OCR "Iiad" (= "had") into "Priyadarśin I" (r28).
+- Gemma 4 E4B was more conservative: no clear errors among its 20 `[R]` claims, but its worst error is in a
+  cited answer (r29: "the passages do not mention any Greek king"), it reported two spurious conflicts (the
+  fragmentary Girnar XIII against Kalsi; different events read as conflicting dates), and copied an OCR
+  misspelling.
+- Neither noted that the Gita is itself part of the Mahabharata (n07).
+
+**Decisions:** Qwen3.5-4B is the answer model and Gemma 4 E4B the fallback (one third of the memory, leaving
+room for the vision models; faster decoding; errors concentrated in the `[R]` section that the loop must
+check). Native thinking mode stays off: on a T4 it costs over two minutes per answer and Qwen did not finish
+within 1,500 tokens; the M5 loop uses short, explicit steps instead. Unverified `[R]` claims are wrong often
+enough (≥ 4 of 28 here) that verifying them is required, not optional.
+
+Fix after this run: in thinking mode Qwen's template opens `<think>` in the prompt, so the thinking text was
+returned as the answer; `split_thinking` now handles a block opened in the prompt.
+
 ## 7. Fine-tuning (M7) and memory (M8)
 
 - **Behaviour, not facts.** Fine-tuning on facts the model does not already know tends to increase hallucination
@@ -247,7 +288,7 @@ on a T4 (to be measured); a single-pass mode stays available.
 | M0 | Repo setup: tag, branch, plan, pilot storage root | Done 2026-12-03 |
 | M1 | Corpus: verify licences, download the 4 pilot texts, verse-level parsing + metadata | Done 2026-12-03 (11,881 records; see build report) |
 | M2 | Hybrid retrieval (BGE-M3 + BM25 + RRF + reranker gate) and retrieval benchmark | Done 2026-12-03 (T4 run 2: R@5 1.000, MRR 0.963) |
-| M3 | Load Qwen3.5-4B / Gemma 4 E4B on the T4; measure memory and speed; prompts with labels | Code done 2026-12-03; T4 run pending (`pilot.ipynb` §8) |
+| M3 | Load Qwen3.5-4B / Gemma 4 E4B on the T4; measure memory and speed; prompts with labels | Done 2026-12-03 (Qwen3.5-4B chosen; see 6.2) |
 | M4 | OCR bake-off on 30 pages; image-question path | |
 | M5 | Reasoning-and-verification loop | |
 | M6 | Full benchmark: loop vs single pass | |

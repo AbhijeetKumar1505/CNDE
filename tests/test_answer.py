@@ -97,6 +97,13 @@ class TestThinking(unittest.TestCase):
         self.assertEqual(split_thinking("<think>\nrunning out of tokens"), ("", "running out of tokens"))
         self.assertEqual(split_thinking("Answer: x"), ("Answer: x", ""))
 
+    def test_qwen_thinking_opened_by_the_template(self):
+        # seen on the T4: the prompt ends with "<think>\n", so the output has only the closing tag, or none
+        self.assertEqual(split_thinking("Thinking Process: plan\n</think>\n\nAnswer: x", opened_in_prompt=True),
+                         ("Answer: x", "Thinking Process: plan"))
+        self.assertEqual(split_thinking("Thinking Process: cut off at the cap", opened_in_prompt=True),
+                         ("", "Thinking Process: cut off at the cap"))
+
 
 class FakeLLM:
     def __init__(self, text):
