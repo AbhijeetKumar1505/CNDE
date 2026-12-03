@@ -90,6 +90,34 @@ tokens take about 80 s, so thinking is capped and used only in the reasoning ste
 **Pilot scope (M1):** Rigveda, Bhagavad Gita, Dhammapada, Ashokan edicts — four traditions plus one
 non-scriptural check. Texts and indexes stay out of the repo (Drive folder `CNDE_Pilot`).
 
+### 5.1 Sources actually used (M1, checked 2026-12-03; registry in `src/corpus/sources.py`)
+
+| Work | Source | Licence | Citation unit |
+|---|---|---|---|
+| Rigveda, English | Griffith (1896), Wikisource transcription, 1,028 hymn pages | Public domain | `RV book.hymn.verse` (standard numbering) |
+| Rigveda, Sanskrit | GRETIL: Aufrecht (1877), data entry van Nooten & Holland | CC BY-NC-SA 4.0 (project is non-commercial) | same verse ids |
+| Bhagavad Gita, Sanskrit + English | Besant, 4th ed. (1922), Wikisource; Devanagari and English per verse | Public domain | `BG chapter.verse` (Besant's numbering) |
+| Dhammapada, English | Müller, Sacred Books of the East X (1881), Wikisource | Public domain | `Dhp n` / `Dhp n-m` |
+| Edicts of Ashoka, English | Hultzsch, CII vol. I (1925), archive.org OCR text | Public domain | `Ashoka RE/PE roman (site) section` |
+
+**Changed from the candidate list, and why**
+- Rigveda from Wikisource, not sacred-texts.com: sacred-texts' terms allow automated download of one text per day.
+- Gita from Besant, not Telang: Telang's translation has no verse numbers; Besant prints Sanskrit and English
+  per verse.
+- Dhammapada from Müller, not Sujato (SuttaCentral): Sujato's translation is CC0, but its licence statement asks
+  that it not be used in AI training or AI-derived technologies; we respect that request.
+- Pali Dhammapada not included: bilara-data states no licence for the root text.
+
+**Numbering conventions handled by the build (all flagged on the records)**
+- Griffith numbers Book 8 without the 11 Vālakhilya hymns and puts them at the end (his 8.93–103); records use
+  the standard numbering (his 8.49 → RV 8.60) and keep his number in `translator_numbering`.
+- Griffith translates 1.65–1.69 as paired stanzas (`RV 1.65.1-2`); some verses are absent from his text
+  (Sanskrit-only records, flag `no_english`); 1.70 and 9.7 cannot be aligned verse by verse.
+- Besant counts 701 Gita verses (chapter 13 has 35); most editions count 700.
+- The edicts come from old OCR: footnotes are removed by layout rules, frequent name misreadings are corrected,
+  and section letters are repaired by sequence; every edict record carries `ocr_text`. Girnar XIII is
+  fragmentary on the rock itself, so the Kalsi XIII version is included as well. Re-OCR is part of M4.
+
 ## 6. Reasoning-and-verification loop (plain Python, at most 2 rounds)
 
 1. **Plan:** split the question into sub-questions and search terms, including Sanskrit/IAST variants.
@@ -137,8 +165,8 @@ on a T4 (to be measured); a single-pass mode stays available.
 | # | Milestone | Status |
 |---|---|---|
 | M0 | Repo setup: tag, branch, plan, pilot storage root | Done 2026-12-03 |
-| M1 | Corpus: verify licences, download the 4 pilot texts, verse-level parsing + metadata | Next |
-| M2 | Hybrid retrieval (BGE-M3 + BM25 + RRF + reranker gate) and retrieval benchmark | |
+| M1 | Corpus: verify licences, download the 4 pilot texts, verse-level parsing + metadata | Done 2026-12-03 (11,881 records; see build report) |
+| M2 | Hybrid retrieval (BGE-M3 + BM25 + RRF + reranker gate) and retrieval benchmark | Next |
 | M3 | Load Qwen3.5-4B / Gemma 4 E4B on the T4; measure memory and speed; prompts with labels | |
 | M4 | OCR bake-off on 30 pages; image-question path | |
 | M5 | Reasoning-and-verification loop | |

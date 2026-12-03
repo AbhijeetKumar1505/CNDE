@@ -58,6 +58,14 @@ class Config:
         return self.root / "results"
 
     @property
+    def corpus_dir(self) -> Path:
+        return self.root / "corpus"
+
+    @property
+    def corpus_raw_dir(self) -> Path:
+        return self.corpus_dir / "raw"
+
+    @property
     def benchmark_file(self) -> Path:
         return REPO_DIR / "benchmarks" / "questions.jsonl"
 
