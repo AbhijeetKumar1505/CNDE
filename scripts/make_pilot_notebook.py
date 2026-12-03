@@ -26,6 +26,8 @@ Branch `main` (the NDT hackathon build is at tag `v1-ndt-hackathon`). Plan and s
 | 6 | M2 | Embed the corpus with BGE-M3, run the retrieval benchmark (dense / BM25 / hybrid / reranked) |
 | 7 | M2 | Try your own questions (search only) |
 | 8 | M3 | Compare the answer models (Qwen3.5-4B, Gemma 4 E4B): memory, speed, answer format, citations |
+| 9 | M4 | OCR bake-off on 20 proofread scan pages: Tesseract (two model sets) vs the answer model reading the page |
+| 10 | M4 | Ask questions about an image (a test page, or upload your own) |
 
 Sections 5-6 only need re-running when the corpus or retrieval code changes; their results are cached.
 
@@ -136,6 +138,45 @@ Every answer is printed for reading. Expect roughly 30-45 minutes on a first run
 """),
     code("""
 !python -I scripts/llm_benchmark.py 2>&1 | grep -v -E "Batches|Loading weights|it/s\\]$|Fetching|HF_TOKEN"
+"""),
+    md("""
+## 9. M4: OCR bake-off
+Installs Tesseract with its Sanskrit and Hindi models, builds a test set of 20 proofread pages of Besant's
+Bhagavad-Gita (1922 scans from Wikimedia Commons, public domain; the proofread Wikisource text is the ground
+truth), then reads every page with each engine:
+
+- `tesseract`: Ubuntu's Tesseract models, languages eng+san
+- `tesseract_best`: the official tessdata_best models (about 40 MB, downloaded once to Drive)
+- `qwen`: the answer model reading the page image (no second model needed on the T4 if it wins)
+
+It prints the character error rate (CER, lower is better) pooled over all pages, separately for the Devanagari
+and the English, seconds per page, and each engine's reading of the page with BG 2.47. Expect about 30 minutes,
+mostly the model reading 20 pages. Add `gemma` to `--engines` to include Gemma 4 E4B (adds about 45 minutes).
+"""),
+    code("""
+!apt-get -qq install -y tesseract-ocr tesseract-ocr-san tesseract-ocr-hin > /dev/null
+!pip install -q pytesseract rapidfuzz
+!tesseract --version 2>&1 | head -1
+!python -I scripts/build_ocr_testset.py
+!python -I scripts/ocr_benchmark.py --engines tesseract tesseract_best qwen 2>&1 | grep -v -E "Loading weights|HF_TOKEN|it/s\\]$|Fetching"
+"""),
+    md("""
+## 10. M4: ask questions about an image
+The answer model reads the image once (the text in its original script plus a short description), the question
+and that text search the corpus, and the answer cites the passages `[S#]` and the image reading `[I]`
+(unverified: the reading can be wrong). The first cell uses two test pages; the second takes your own image.
+"""),
+    code("""
+!python -I scripts/image_demo.py 2>&1 | grep -v -E "Loading weights|HF_TOKEN|it/s\\]$|Fetching"
+"""),
+    code("""
+# Optional: upload your own image (a manuscript or book page, an inscription, a sculpture) and ask about it.
+import shlex
+from google.colab import files
+uploaded = files.upload()
+image_arg = shlex.quote(next(iter(uploaded)))
+question_arg = shlex.quote("What does this say, and which text is it from?")
+!python -I scripts/image_demo.py --image {image_arg} --question {question_arg} 2>&1 | grep -v -E "Loading weights|HF_TOKEN|it/s\\]$|Fetching"
 """),
     md("""
 ## Send the results back

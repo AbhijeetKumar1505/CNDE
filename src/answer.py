@@ -40,7 +40,7 @@ Rules:
 8. The translations are 1881-1925 and the edicts come from old OCR: their spellings and errors are not facts
    about the original."""
 
-_CITE = re.compile(r"\[(S\d+(?:\s*[,;]\s*S?\d+)*|R)\]")
+_CITE = re.compile(r"\[(S\d+(?:\s*[,;]\s*S?\d+)*|R|I)\]")
 # Headings as models actually write them (exact names first; near-misses map to the same section).
 _ALIASES = {"answer": "Answer", "what the texts say": "What the texts say", "what the text says": "What the texts say",
             "what the texts says": "What the texts say", "reasoning (unverified)": "Reasoning (unverified)",
@@ -100,8 +100,8 @@ def citations(text: str) -> list[str]:
     """Labels in order: 'R' or 'S<n>' (expands [S1, S3] and [S1; 2])."""
     out = []
     for m in _CITE.finditer(text):
-        if m.group(1) == "R":
-            out.append("R")
+        if m.group(1) in ("R", "I"):
+            out.append(m.group(1))
         else:
             out += [f"S{n}" for n in re.findall(r"\d+", m.group(1))]
     return out
@@ -125,17 +125,19 @@ def check(text: str, n_evidence: int) -> dict:
             labels = citations(c)
             labelled.append({"section": name, "claim": c, "labels": labels})
     cited = [l for c in labelled for l in c["labels"]]
-    invalid = sorted({l for l in cited if l != "R" and not 1 <= int(l[1:]) <= n_evidence})
+    passages = [l for l in cited if l.startswith("S")]
+    invalid = sorted({l for l in passages if not 1 <= int(l[1:]) <= n_evidence})
     reasoning_bullets = [c for c in labelled if c["section"] == "Reasoning (unverified)"]
     return {
         "sections_missing": [s for s in SECTIONS if s not in sections],
         "claims": len(labelled),
         "unlabelled": [c["claim"] for c in labelled if not c["labels"]],
         "label_rate": round(sum(bool(c["labels"]) for c in labelled) / len(labelled), 3) if labelled else None,
-        "cited_passages": sorted({l for l in cited if l != "R"}, key=lambda s: int(s[1:])),
+        "cited_passages": sorted(set(passages), key=lambda s: int(s[1:])),
         "invalid_citations": invalid,
         "r_claims": sum("R" in c["labels"] for c in labelled),
-        "s_claims_in_reasoning": sum(any(l != "R" for l in c["labels"]) for c in reasoning_bullets),
+        "i_claims": sum("I" in c["labels"] for c in labelled),
+        "s_claims_in_reasoning": sum(any(l.startswith("S") for l in c["labels"]) for c in reasoning_bullets),
         "abstained": sections.get("Answer", text).lstrip().upper().startswith(ABSTAIN),
     }
 

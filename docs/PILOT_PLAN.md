@@ -64,6 +64,24 @@ tokens take about 80 s, so thinking is capped and used only in the reasoning ste
 - Policy: use already-digital texts (GRETIL, Wikisource, SuttaCentral, Project Gutenberg) wherever they exist;
   OCR only for undigitised books and user-uploaded images.
 
+### 3.2 OCR and images as built (M4: `src/ocr.py`, `src/vision.py`)
+
+- **Test set:** 20 proofread (quality 3–4) pages of Besant's Gita (Wikisource index of the 1922 scan; images
+  from Wikimedia Commons, public domain), spread across the book plus the page with BG 2.47. Ground truth is
+  the proofread page text in printed order: running head, body, footnotes. Each page mixes Devanagari verses
+  and English prose in an old typeface.
+- **Metric:** CER = edits / reference characters, pooled over pages; per-script CER on each script's letters
+  (punctuation in neither, so ः read as ':' counts once, against Devanagari).
+- **Engines:** Tesseract (`eng+san`, Ubuntu models and tessdata_best), the answer model Qwen3.5-4B reading the
+  page, optionally Gemma 4 E4B. **Surya was dropped:** since Surya 2.5 the package is a client for a separate
+  inference server (vLLM in Docker, or llama.cpp), which does not run natively on Colab; Sarvam's benchmark
+  already places it near Gemma 4 on Sanskrit (60.25 vs 62.86).
+- **Image questions:** the model reads the image once (text in its original script + a short description,
+  cited `[I]`, unverified); question + text read is the search query; the answer call is text-only.
+  Locally checked with the proofread text of the BG 2.47 page as a stand-in for a perfect read and with 10%
+  of its Devanagari characters corrupted: BG 2.46–2.48 ranked in the top 3 either way (lexical and hybrid
+  search, small stand-in embedder).
+
 ## 4. Retrieval
 
 - **Chunk unit:** a verse or hymn, never a page. Metadata: work, tradition, verse reference, language, script,
@@ -289,7 +307,7 @@ returned as the answer; `split_thinking` now handles a block opened in the promp
 | M1 | Corpus: verify licences, download the 4 pilot texts, verse-level parsing + metadata | Done 2026-12-03 (11,881 records; see build report) |
 | M2 | Hybrid retrieval (BGE-M3 + BM25 + RRF + reranker gate) and retrieval benchmark | Done 2026-12-03 (T4 run 2: R@5 1.000, MRR 0.963) |
 | M3 | Load Qwen3.5-4B / Gemma 4 E4B on the T4; measure memory and speed; prompts with labels | Done 2026-12-03 (Qwen3.5-4B chosen; see 6.2) |
-| M4 | OCR bake-off on 30 pages; image-question path | |
+| M4 | OCR bake-off on 20 pages; image-question path | Code done 2026-12-03; T4 run pending (`pilot.ipynb` §9–10) |
 | M5 | Reasoning-and-verification loop | |
 | M6 | Full benchmark: loop vs single pass | |
 | M7 | QLoRA fine-tuning; kept only if it wins | |

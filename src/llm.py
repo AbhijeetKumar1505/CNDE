@@ -105,6 +105,13 @@ class LLM:
         return [{"role": "system", "content": [{"type": "text", "text": system}]},
                 {"role": "user", "content": [{"type": "text", "text": user}]}]
 
+    def image_messages(self, system: str, user: str, image) -> list[dict]:
+        """One image (a PIL.Image) followed by the text, as the model cards order them."""
+        if not self.multimodal:
+            raise ValueError(f"{self.info.get('model_id')} has no image processor")
+        return [{"role": "system", "content": [{"type": "text", "text": system}]},
+                {"role": "user", "content": [{"type": "image", "image": image}, {"type": "text", "text": user}]}]
+
     def encode(self, messages: list[dict], thinking: bool = False):
         kwargs = dict(add_generation_prompt=True, tokenize=True, return_dict=True, return_tensors="pt")
         try:
