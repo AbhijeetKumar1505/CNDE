@@ -40,6 +40,27 @@ def passage_text(r: dict) -> str:
     return f"{head}: {speaker + ' said: ' if speaker else ''}{body}"
 
 
+def _both_scripts(sanskrit: str) -> tuple[str, str]:
+    """(Devanagari, IAST) for a Sanskrit text given in either script."""
+    from .text import sanscript, to_iast
+    if re.search(r"[ऀ-ॿ]", sanskrit):
+        return sanskrit, to_iast(sanskrit)
+    if sanscript is None:
+        return "", sanskrit
+    # GRETIL writes anusvara as ṁ (ISO 15919); IAST input to the transliterator expects ṃ.
+    return sanscript.transliterate(sanskrit.replace("ṁ", "ṃ"), sanscript.IAST, sanscript.DEVANAGARI), sanskrit
+
+
+def rerank_text(r: dict) -> str:
+    """What the cross-encoder reads: the passage text plus the Sanskrit in Devanagari and Roman script, so a
+    question quoting the Sanskrit (in either script) can be matched. The dense embedding stays English-only."""
+    sanskrit = sanskrit_of(r)
+    if not sanskrit or not r["text"].get("en"):
+        return passage_text(r)            # no Sanskrit, or the passage already is the Sanskrit
+    deva, iast = _both_scripts(sanskrit)
+    return f"{passage_text(r)}\nSanskrit: {deva}\n{iast}"
+
+
 def lexical_text(r: dict) -> str:
     return " ".join([r["work"], r["division"], r.get("speaker", {}).get("en", ""),
                      r["text"].get("en", ""), sanskrit_of(r)])

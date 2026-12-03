@@ -57,13 +57,13 @@ def main() -> None:
         t1 = time.perf_counter()
         reranker = load_reranker(rerank_id)
         print(f"reranker {rerank_id} loaded in {time.perf_counter() - t1:.1f} s")
-        modes += ["dense_rerank", "hybrid_rerank"]
+        modes += ["dense_rerank", "hybrid_rerank", "hybrid_rerank_rrf"]
     searcher = Searcher(index, embedder, reranker, query_prompt=cfg.search_query_prompt,
                         candidates=cfg.search_candidates, rerank_top=cfg.search_rerank_top, rrf_k=cfg.rrf_k)
 
     searcher.search("warm-up query", mode=modes[-1])          # first call pays CUDA/kernel start-up
     result = run(searcher, questions, modes)
-    if reranker is not None:
+    if reranker is not None:   # the gate score is the same in both modes (top reranker probability)
         result["gate"] = gate_calibration(result["per_question"]["hybrid_rerank"], questions)
 
     print(f"\n{'mode':<15}" + "".join(f"{k:>11}" for k in ("recall@1", "recall@3", "recall@5", "recall@10", "mrr@10", "median_ms")))
@@ -75,9 +75,11 @@ def main() -> None:
     print("reference resolver:", result.get("reference_resolver"))
     if "gate" in result:
         print("gate:", json.dumps(result["gate"]))
-    best = modes[-1]
-    misses = [r for r in result["per_question"][best] if r["rank"] is None and r["category"] not in ("unanswerable", "false_premise", "reference")]
-    print(f"\nmisses in {best} (gold not in top 10):", [(r["id"], r["top3"]) for r in misses])
+    for mode in modes[2:]:
+        rows = result["per_question"][mode]
+        misses = [(r["id"], r["top10"][:3]) for r in rows
+                  if r["category"] not in ("unanswerable", "false_premise", "reference") and (r["rank"] or 99) > 5]
+        print(f"\nnot in top 5 with {mode}:", misses)
 
     cfg.results_dir.mkdir(parents=True, exist_ok=True)
     out = cfg.results_dir / f"retrieval_benchmark_{datetime.now():%Y%m%d_%H%M%S}.json"

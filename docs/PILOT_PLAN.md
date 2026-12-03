@@ -89,6 +89,28 @@ tokens take about 80 s, so thinking is capped and used only in the reasoning ste
 - Benchmark: `benchmarks/pilot_retrieval.jsonl`, 36 answerable questions (paraphrase, spelling variants, Sanskrit
   in Roman and Devanagari script, OCR variants, explicit references) and 8 the corpus cannot answer.
 
+### 4.2 Measured (Colab T4)
+
+**Run 1 (2026-12-03, commit 0100546).** BGE-M3 embedded 11,881 records in 32.4 s. 34 answerable questions
+(explicit references excluded; the resolver got 2/2):
+
+| Mode | R@1 | R@3 | R@5 | R@10 | MRR@10 | Median ms |
+|---|---|---|---|---|---|---|
+| dense | 0.735 | 0.824 | 0.824 | 0.824 | 0.775 | 24.6 |
+| lexical | 0.647 | 0.794 | 0.853 | 0.853 | 0.729 | 1.8 |
+| hybrid (RRF) | 0.765 | 0.853 | 0.971 | 0.971 | 0.830 | 29.4 |
+| dense + rerank | 0.794 | 0.794 | 0.824 | 0.824 | 0.801 | 147.7 |
+| hybrid + rerank | 0.794 | 0.794 | 0.824 | 0.882 | 0.811 | 132.4 |
+
+Findings: hybrid beats either ranker alone (Sanskrit questions: dense 0/4, lexical 4/4). The reranker *lowered*
+recall because of a bug: it was given only the English of each verse, so every Sanskrit question fell to 0.
+Gate scores (top reranker probability): unanswerable 0.0000–0.0063, answerable median 0.777, but the bug pushed
+three answerable (Sanskrit) questions as low as 0.0003. Two gold labels were too narrow and were widened after
+this run (r04: any verse stating Indra slew Vṛtra; r20: BG 14.5–14.18).
+
+**Fixes for run 2:** the reranker reads the Sanskrit in both scripts; new mode `hybrid_rerank_rrf` fuses the
+reranker's order with the hybrid order; per-question top-10 ids are saved so runs can be re-scored.
+
 ## 5. Corpus (public domain or open licence only; licence checked and recorded per file before download)
 
 | Tier | Works (candidates) |

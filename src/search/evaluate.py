@@ -1,7 +1,10 @@
 """Retrieval benchmark: gold checks, Recall@k / MRR per search mode, and gate calibration.
 
-A retrieved record matches a gold entry when its id equals it or extends it as a prefix: 'RV 10.90' matches
-'RV 10.90.12', 'BG 11' matches 'BG 11.9', 'Ashoka RE XII (Girnar)' matches its sections.
+A retrieved record is relevant when
+- its id equals a gold entry or extends it as a prefix ('RV 10.90' matches 'RV 10.90.12', 'BG 11' matches
+  'BG 11.9', 'Ashoka RE XII (Girnar)' matches its sections), or
+- the question has `gold_text` (for facts stated in many places, e.g. "Indra slew Vrtra") and the record's
+  English contains at least one term of every group.
 """
 from __future__ import annotations
 
@@ -23,8 +26,18 @@ def matches(record_id: str, gold: list[str]) -> bool:
     return any(record_id == g or record_id.startswith(g + ".") or record_id.startswith(g + " ") for g in gold)
 
 
+def states_answer(english: str, groups: list[list[str]]) -> bool:
+    text = fold(english)
+    return bool(groups) and all(any(fold(term) in text for term in group) for group in groups)
+
+
+def relevant(record_id: str, english: str, q: dict) -> bool:
+    return matches(record_id, q["gold"]) or states_answer(english, q.get("gold_text", []))
+
+
 def check_benchmark(questions: list[dict], records: list[dict]) -> list[str]:
-    """Every gold entry must exist, and each expected phrase must occur in some gold record."""
+    """Every gold entry must exist, each expected phrase must occur in some gold record, and a gold_text
+    criterion must be met by at least one record."""
     problems = []
     for q in questions:
         gold_records = [r for r in records if matches(r["id"], q["gold"])]
@@ -34,6 +47,8 @@ def check_benchmark(questions: list[dict], records: list[dict]) -> list[str]:
         for phrase in q["expect"]:
             if not any(fold(phrase) in fold(" ".join(r["text"].values())) for r in gold_records):
                 problems.append(f"{q['id']}: '{phrase}' not found in its gold records")
+        if q.get("gold_text") and not any(states_answer(r["text"].get("en", ""), q["gold_text"]) for r in records):
+            problems.append(f"{q['id']}: no record satisfies gold_text")
     return problems
 
 
@@ -41,18 +56,26 @@ def first_gold_rank(hit_ids: list[str], gold: list[str]) -> int | None:
     return next((rank for rank, rid in enumerate(hit_ids, start=1) if matches(rid, gold)), None)
 
 
+def first_relevant_rank(hits: list[dict], q: dict) -> int | None:
+    return next((rank for rank, h in enumerate(hits, start=1) if relevant(h["id"], h["text"].get("en", ""), q)),
+                None)
+
+
 def run(searcher, questions: list[dict], modes: list[str], depth: int = 10) -> dict:
     """Ranker comparison without the reference resolver (it would answer the 'reference' questions by
     construction); the resolver is measured separately on those questions."""
     out = {"per_mode": {}, "per_question": {}}
-    answerable = [q for q in questions if q["gold"] and q["category"] != "reference"]
+    answerable = [q for q in questions if (q["gold"] or q.get("gold_text")) and q["category"] != "reference"]
     for mode in modes:
         rows = []
         for q in questions:
             res = searcher.search(q["question"], mode=mode, top_k=depth, use_references=False)
-            ids = [h["id"] for h in (res["hits"] or res["candidates"] or [])]
-            rows.append({"id": q["id"], "category": q["category"], "rank": first_gold_rank(ids, q["gold"]) if q["gold"] else None,
-                         "top_rerank_score": res["top_rerank_score"], "ms": res["total_ms"], "top3": ids[:3]})
+            hits = res["hits"] or res["candidates"] or []
+            answerable_q = bool(q["gold"] or q.get("gold_text"))
+            rows.append({"id": q["id"], "category": q["category"],
+                         "rank": first_relevant_rank(hits, q) if answerable_q else None,
+                         "top_rerank_score": res["top_rerank_score"], "ms": res["total_ms"],
+                         "top10": [h["id"] for h in hits]})
         ranks = [r["rank"] for r, q in zip(rows, questions) if q in answerable]
         metrics = {f"recall@{k}": round(sum(r is not None and r <= k for r in ranks) / len(ranks), 3) for k in KS}
         metrics["mrr@10"] = round(sum(1 / r for r in ranks if r) / len(ranks), 3)

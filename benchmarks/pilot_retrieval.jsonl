@@ -1,7 +1,7 @@
 {"id": "r01", "category": "paraphrase", "question": "Which Rigvedic hymn describes the universe being created from the sacrifice of the cosmic man Purusha?", "gold": ["RV 10.90"], "expect": ["Purusa"]}
 {"id": "r02", "category": "paraphrase", "question": "According to the Rigveda, from which part of the cosmic man's body was the Brahmin born?", "gold": ["RV 10.90.12"], "expect": ["Brahman was his mouth"]}
 {"id": "r03", "category": "paraphrase", "question": "Which hymn wonders whether even the highest overseer in heaven knows how creation began?", "gold": ["RV 10.129.7", "RV 10.129.6", "RV 10.129"], "expect": ["knows it, or perhaps he knows not"]}
-{"id": "r04", "category": "name_variant", "question": "Which god slew the dragon Vritra and set the waters free?", "gold": ["RV 1.32"], "expect": ["Dragon"]}
+{"id": "r04", "category": "name_variant", "question": "Which god slew the dragon Vritra and set the waters free?", "gold": ["RV 1.32"], "expect": ["Dragon"], "gold_text": [["Indra"], ["Vrtra", "Vritra", "Dragon"], ["slew", "slay", "smote", "smite", "kill", "cut"]], "note": "gold widened 2026-12-03 after the first T4 run: many hymns state that Indra slew Vrtra"}
 {"id": "r05", "category": "paraphrase", "question": "What does the gambler in the Rigveda lament about the dice?", "gold": ["RV 10.34"], "expect": ["dice"]}
 {"id": "r06", "category": "paraphrase", "question": "Which verse asks to meditate on the excellent glory of the god Savitar so that he may stimulate our thoughts?", "gold": ["RV 3.62.10"], "expect": ["Savitar"]}
 {"id": "r07", "category": "paraphrase", "question": "Which Rigvedic verse says the sages give many names to what is One?", "gold": ["RV 1.164.46"], "expect": ["what is One"]}
@@ -17,7 +17,7 @@
 {"id": "r17", "category": "paraphrase", "question": "What does the Gita say about the soul being unborn and eternal, not slain when the body is slain?", "gold": ["BG 2.20"], "expect": ["not slain"]}
 {"id": "r18", "category": "paraphrase", "question": "When does the Lord say he manifests himself in the world, whenever righteousness declines?", "gold": ["BG 4.7", "BG 4.8"], "expect": ["decay of righteousness"]}
 {"id": "r19", "category": "paraphrase", "question": "What does Krishna promise to the one who abandons all duties and takes refuge in him alone?", "gold": ["BG 18.66"], "expect": ["shelter"]}
-{"id": "r20", "category": "name_variant", "question": "How does the Bhagavad Gita describe the three gunas sattva, rajas and tamas?", "gold": ["BG 14.5", "BG 14.6", "BG 14.7", "BG 14.8", "BG 14.9"], "expect": ["Harmony"]}
+{"id": "r20", "category": "name_variant", "question": "How does the Bhagavad Gita describe the three gunas sattva, rajas and tamas?", "gold": ["BG 14.5", "BG 14.6", "BG 14.7", "BG 14.8", "BG 14.9", "BG 14.10", "BG 14.11", "BG 14.12", "BG 14.13", "BG 14.14", "BG 14.15", "BG 14.16", "BG 14.17", "BG 14.18"], "expect": ["Harmony"], "note": "gold widened 2026-12-03 after the first T4 run: 14.10-14.18 also describe the gunas"}
 {"id": "r21", "category": "paraphrase", "question": "Who asks the opening question of the Bhagavad Gita, about the armies gathered on the field of Kurukshetra?", "gold": ["BG 1.1"], "expect": ["field of Kuru"]}
 {"id": "r22", "category": "paraphrase", "question": "What does Arjuna see when Krishna shows him his universal divine form?", "gold": ["BG 11"], "expect": ["form"]}
 {"id": "r23", "category": "paraphrase", "question": "By what does hatred cease, according to the Dhammapada?", "gold": ["Dhp 5"], "expect": ["hatred ceases by love"]}

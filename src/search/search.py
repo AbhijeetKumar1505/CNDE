@@ -11,10 +11,12 @@ import math
 import time
 from collections import defaultdict
 
-from .index import SearchIndex, passage_text, resolve_references
+from .index import SearchIndex, rerank_text, resolve_references
 from .text import fold, tokens
 
-MODES = ("dense", "lexical", "hybrid", "dense_rerank", "hybrid_rerank")
+# *_rerank: the reranker's order replaces the fused order. hybrid_rerank_rrf: the reranker's order is fused
+# (RRF) with the hybrid order, so an exact lexical match the reranker underrates is not pushed out.
+MODES = ("dense", "lexical", "hybrid", "dense_rerank", "hybrid_rerank", "hybrid_rerank_rrf")
 
 
 def rrf(rankings: list[list[int]], k: int = 60) -> list[tuple[int, float]]:
@@ -61,7 +63,7 @@ class Searcher:
 
     def rerank(self, question: str, candidates: list[int]) -> list[tuple[int, float]]:
         import torch
-        pairs = [(question, passage_text(self.index.records[i])) for i in candidates]
+        pairs = [(question, rerank_text(self.index.records[i])) for i in candidates]
         logits = self.reranker.predict(pairs, batch_size=16, activation_fn=torch.nn.Identity(),
                                        convert_to_numpy=True)
         scored = [(i, _sigmoid(float(s))) for i, s in zip(candidates, logits)]
@@ -84,10 +86,13 @@ class Searcher:
         fused = rankings[0] if len(rankings) == 1 else [i for i, _ in rrf(rankings, self.rrf_k)]
         t_retrieve = time.perf_counter() - t0
         rerank_scores: dict[int, float] = {}
-        if mode.endswith("rerank"):
-            reranked = self.rerank(question, fused[:self.rerank_top])
+        if "rerank" in mode:
+            pool = fused[:self.rerank_top]
+            reranked = self.rerank(question, pool)
             rerank_scores = dict(reranked)
             order = [i for i, _ in reranked]
+            if mode == "hybrid_rerank_rrf":
+                order = [i for i, _ in rrf([pool, order], self.rrf_k)]
         else:
             order = fused
         references = resolve_references(question, self.index) if use_references else []

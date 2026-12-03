@@ -9,8 +9,8 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from src.search.bm25 import BM25                                   # noqa: E402
-from src.search.evaluate import first_gold_rank, gate_calibration, matches  # noqa: E402
-from src.search.index import SearchIndex, passage_text, resolve_references  # noqa: E402
+from src.search.evaluate import first_gold_rank, gate_calibration, matches, relevant  # noqa: E402
+from src.search.index import SearchIndex, passage_text, rerank_text, resolve_references  # noqa: E402
 from src.search.search import Searcher, rrf                        # noqa: E402
 from src.search.text import sanskrit_ngrams, tokens               # noqa: E402
 
@@ -105,6 +105,23 @@ class TestRanking(unittest.TestCase):
         self.assertEqual(gated["hits"], [])
         self.assertTrue(gated["candidates"])                                     # kept for inspection
 
+    def test_reranker_sees_sanskrit_in_both_scripts(self):
+        rv, bg, dhp = rerank_text(RECORDS[0]), rerank_text(RECORDS[3]), rerank_text(RECORDS[4])
+        self.assertIn("agnim īḻe purohitaṁ", rv)
+        self.assertIn("अग्निम्", rv)                      # IAST -> Devanagari added
+        self.assertIn("कर्मण्येवाधिकारस्ते", bg)
+        self.assertIn("karmaṇyevādhikāraste", bg)          # Devanagari -> IAST added
+        self.assertEqual(dhp, passage_text(RECORDS[4]))     # no Sanskrit: unchanged
+
+    def test_rerank_rrf_keeps_lexical_match(self):
+        class EnglishOnlyReranker:   # scores Sanskrit-only overlap as irrelevant, like an English-centric model
+            def predict(self, pairs, **_):
+                return np.array([4.0 if "Kalinga" in p else -4.0 for _, p in pairs])
+        s = Searcher(make_index(), FakeEmbedder(), EnglishOnlyReranker())
+        q = "karmanye vadhikaraste"
+        self.assertNotEqual(s.search(q, "hybrid_rerank", 1)["hits"][0]["id"], "BG 2.47")
+        self.assertIn("BG 2.47", [h["id"] for h in s.search(q, "hybrid_rerank_rrf", 2)["hits"]])
+
     def test_references_bypass_the_gate(self):
         s = Searcher(make_index(), FakeEmbedder(), FakeReranker(), gate_min_rerank=0.99)
         res = s.search("Explain Gita chapter 2 verse 47", "hybrid_rerank", 2)
@@ -134,6 +151,12 @@ class TestEvaluation(unittest.TestCase):
         self.assertFalse(matches("RV 10.90.12", ["RV 10.9"]))
         self.assertTrue(matches("Ashoka RE XII (Girnar) C", ["Ashoka RE XII (Girnar)"]))
         self.assertEqual(first_gold_rank(["BG 2.46", "BG 2.47"], ["BG 2.47"]), 2)
+
+    def test_gold_text_accepts_any_verse_stating_the_fact(self):
+        q = {"gold": ["RV 1.32"], "gold_text": [["Indra"], ["Vrtra", "Dragon"], ["slew", "smote"]]}
+        self.assertTrue(relevant("RV 1.80.10", "Indra hath smitten down Vrtra... he slew Vrtra", q))
+        self.assertTrue(relevant("RV 1.32.4", "", q))                      # gold id still counts
+        self.assertFalse(relevant("RV 1.80.11", "Indra drank the Soma", q))
 
     def test_gate_threshold_separates(self):
         qs = [{"id": "a", "category": "paraphrase"}, {"id": "b", "category": "paraphrase"},
