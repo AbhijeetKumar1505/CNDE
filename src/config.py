@@ -58,9 +58,11 @@ class Config:
     # and lets false premises through to the answer step, which must correct them. Provisional: 6 negatives.
     gate_min_rerank: float | None = 0.08
     # Image questions (src/vision.py): each verse-sized piece of the text read from an image is searched on its
-    # own; its best passage counts as "in the image" when the reranker score reaches this. 0.5 is a placeholder
-    # until scripts/match_calibration.py has run on the T4 (pilot.ipynb section 10).
-    image_match_min_rerank: float = 0.5
+    # own; its best passage counts as "in the image" when the reranker score reaches this. Calibrated on the T4
+    # (scripts/match_calibration.py, 2026-12-04, 20 Gita pages, 66 printed verses): 0.3-0.4 find all 66 from
+    # Qwen's readings (65 from Tesseract's); non-verse pieces scored <= 0.205; the wrong matches left score
+    # 0.85-0.96 and no threshold below that removes them (docs/PILOT_PLAN.md 3.3).
+    image_match_min_rerank: float = 0.4
     image_max_passages: int = 8            # matched passages first, then the question's own
 
     # Pilot answer model (src/llm.py, src/answer.py). M3 on the T4 (docs/PILOT_PLAN.md 6.2): Qwen3.5-4B uses

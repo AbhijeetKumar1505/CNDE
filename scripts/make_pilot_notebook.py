@@ -182,6 +182,8 @@ and the old whole-page query for comparison.
 """),
     code("""
 # Optional: upload your own image (a manuscript or book page, an inscription, a sculpture) and ask about it.
+# Edit QUESTION before running the cell (text typed while the upload runs is not used).
+QUESTION = "What does this say, and which text is it from?"
 import shlex
 from google.colab import files
 uploaded = files.upload()
@@ -189,7 +191,7 @@ if not uploaded:
     print("No file chosen: run this cell again and pick an image.")
 else:
     image_arg = shlex.quote(next(iter(uploaded)))
-    question_arg = shlex.quote("What does this say, and which text is it from?")
+    question_arg = shlex.quote(QUESTION)
     !python -I scripts/image_demo.py --image {image_arg} --question {question_arg} 2>&1 | grep -v -E "Loading weights|HF_TOKEN|it/s\\]$|Fetching"
 """),
     md("""

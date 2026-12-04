@@ -86,7 +86,7 @@ tokens take about 80 s, so thinking is capped and used only in the reasoning ste
     question's own passages (at most 8 in all). The prompt lists every piece with its match ("→ [S2] BG 2.47,
     match score 0.97" or "no passage"); rule 10 says to identify the image text only through these matches and
     never to translate it itself. With no passage at all, the prompt says there is nothing to cite as `[S#]`.
-  - *Threshold:* 0.5 is a placeholder until `scripts/match_calibration.py` (`pilot.ipynb` §10) has run on the T4:
+  - *Threshold:* `image_match_min_rerank = 0.4`, set from `scripts/match_calibration.py` on the T4 (§3.3):
     every piece of the 20 test pages, from the proofread text and from the saved Qwen and Tesseract readings,
     scored against the verses actually printed on each page (66 verses).
 
@@ -130,6 +130,64 @@ about 80 s per question: 42 s to read the page, 34–38 s to answer):
   it was gated and no passage was given. The answer still cited `[S1]` four times (the check flagged
   `invalid_citations: ['S1']`); its identification "Chapter 6" was its own knowledge, labelled as a passage.
 - **Upload cell:** crashed with `StopIteration` when no file was chosen.
+
+Match calibration, `pilot.ipynb` §10 (saved run: commit `da77544`; search models only, 390 pieces in 121 s).
+A piece's best passage is "right" when that verse is printed on the page (from the proofread text: start of the
+English or Sanskrit, or the last 60 characters of the English, for verses running over from the previous page).
+
+| Text searched | Pieces (Latin / Devanagari) | Best passage right | Right: p10 / median score |
+|---|---|---|---|
+| Proofread text | 67 / 55 | 63 / 54 | 0.85 / 0.98 (Latin), 0.97 / 0.99 (Deva) |
+| Qwen reading | 69 / 55 | 64 / 54 | 0.86 / 0.98 (Latin), 0.90 / 0.98 (Deva) |
+| Tesseract reading | 85 / 59 | 81 / 58 | 0.79 / 0.97 (Latin), 0.66 / 0.96 (Deva) |
+
+Verses on the pages found by at least one piece (of 66) / wrong passages let in, by threshold:
+
+| Threshold | Proofread | Qwen | Tesseract |
+|---|---|---|---|
+| 0.08 | 66 / 4 | 66 / 5 | 66 / 1 |
+| 0.2 | 66 / 3 | 66 / 4 | 66 / 1 |
+| 0.3–0.4 | 66 / 2 | 66 / 3 | 65 / 1 |
+| 0.5–0.7 | 65 / 2 | 66 / 3 | 64–63 / 1 |
+| 0.9 | 62 / 1 | 64 / 1 | 61 / 0 |
+
+- **Old approach on the same pages** (question + first 800 characters as one query): gated on 18 of 20 pages
+  (Qwen readings) and 17 of 20 (Tesseract); 1 and 2 of the 66 verses found; median top score 0.017.
+- **The Qwen "wrong" matches above 0.4**, read one by one: BG 15.2 on page 220 is in fact right (only ~50
+  characters of its English run over onto the page, under the 60-character check); the title line "AUM. THE
+  BHAGAVAD-GITA THE LORD'S SONG. FIRST DISCOURSE." matched BG 8.13 ("Aum!" the one syllabled Eternal) at 0.85;
+  the English of BG 2.25 matched Dhp 367 at 0.955. BM25 ranks BG 2.25 first for that piece (checked locally),
+  so it was in the reranker's pool and the reranker preferred Dhp 367; not explained yet. The Sanskrit piece of
+  the same verse matched BG 2.25, so both passages became evidence.
+- **Non-verse pieces** (footnotes, colophons) scored 0.205 or less.
+- **Decision: 0.4.** 0.3 and 0.4 give the same counts; both find more verses than 0.5 with no more wrong
+  passages; 0.4 keeps more distance from the non-verse pieces. The two real wrong matches score 0.85–0.96, so no
+  threshold that keeps the verses removes them: they are for the verifier (M5). Limits: 20 pages of one
+  edition, the same edition as the corpus text; other editions and translations will score lower.
+
+Image questions, run 2 (same two test pages, threshold 0.5; every match scored ≥ 0.94 and every non-match
+≤ 0.21, so 0.4 gives the same evidence):
+
+- **BG 2.47 page (45):** all four verses matched (2.45–2.48, 0.966–0.995, including the misread Sanskrit of
+  2.48) and came first, then the question's passages (BG 14.16, 2.43, 18.9, 18.6). The answer names verses
+  45–48 citing [S1]–[S4]; 2.47 and 2.48 are explained from their passages (run 1's misreading of 2.48 is gone).
+  Label rate 1.0, no invalid citations. Errors: the footnotes are cited to the passages ([S1]–[S4]), and a
+  reasoning bullet merges the two footnotes ("Sattva" as "the highest caste", labelled [I]).
+- **BG 6.14–6.17 page (102):** all four verses matched (0.945–0.996), including 6.14 whose English only runs
+  over onto the page. The question alone was gated, so the evidence is exactly 6.14–6.17. The answer names
+  Discourse 6, verses 14–17, citing [S1]–[S4]; no invalid citations (run 1: four). Errors: 6.14 paraphrased as
+  "aspiring after the Self" (the passage says "after Me"); footnote terms again cited to passages
+  (`s_claims_in_reasoning: 1`).
+- **User image (stone slab with a carved grid of symbols and a line of possibly Devanagari script):** the model
+  read no text, no passage matched, and the answer abstained (`NOT_IN_SOURCES`), wrote "No passage in the corpus
+  matched." and labelled its description `[I]`. The upload cell always asked its default question: text typed
+  while uploading is not used, so the cell now has an editable `QUESTION` line.
+- **Pattern for M5:** the model cites passages for what only the image shows (footnotes), and wrong matches can
+  score high; both are checks for the verifier (is a cited claim in the cited passage; does each matched passage
+  agree with the other matches on the page).
+- **Found on the way (not fixed):** query words that are English stopwords of 4+ letters ("thou", "thee",
+  "hath") are treated as Sanskrit terms by the n-gram ranker, because the stopword filter empties them before
+  the English-vocabulary check. Harmless in these runs (no n-gram hits); fix with the M6 retrieval re-run.
 
 ## 4. Retrieval
 
@@ -357,7 +415,7 @@ returned as the answer; `split_thinking` now handles a block opened in the promp
 | M1 | Corpus: verify licences, download the 4 pilot texts, verse-level parsing + metadata | Done 2026-12-03 (11,881 records; see build report) |
 | M2 | Hybrid retrieval (BGE-M3 + BM25 + RRF + reranker gate) and retrieval benchmark | Done 2026-12-03 (T4 run 2: R@5 1.000, MRR 0.963) |
 | M3 | Load Qwen3.5-4B / Gemma 4 E4B on the T4; measure memory and speed; prompts with labels | Done 2026-12-03 (Qwen3.5-4B chosen; see 6.2) |
-| M4 | OCR bake-off on 20 pages; image-question path | OCR done 2026-12-04 (Qwen3.5-4B reads; §3.3). Image questions: run 1 failed retrieval, redesigned; match calibration + re-run pending (`pilot.ipynb` §10) |
+| M4 | OCR bake-off on 20 pages; image-question path | Done 2026-12-04 (Qwen3.5-4B reads, CER 0.085; image text matched piece by piece, 66/66 verses on the test pages; §3.3) |
 | M5 | Reasoning-and-verification loop | |
 | M6 | Full benchmark: loop vs single pass | |
 | M7 | QLoRA fine-tuning; kept only if it wins | |
