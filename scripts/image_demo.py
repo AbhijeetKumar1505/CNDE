@@ -49,12 +49,16 @@ def main() -> None:
     results = []
     for path, question in cases:
         r = answer_image_question(Image.open(path).convert("RGB"), question, searcher, llm,
-                                  top_k=cfg.search_top_k, max_new_tokens=cfg.answer_max_new_tokens + 100)
+                                  top_k=cfg.search_top_k, max_new_tokens=cfg.answer_max_new_tokens + 100,
+                                  max_passages=cfg.image_max_passages, min_match=cfg.image_match_min_rerank)
         results.append({"image": str(path), **r})
         o = r["observation"]
+        matches = "\n".join(f"  {'MATCH' if m['matched'] else 'none '} {m['score'] if m['score'] is not None else '-':<7}"
+                            f"{m['id'] or '-':<12} {m['piece'][:70]}" for m in r["matches"])
         print(f"\n=== {path.name}: {question}\n--- read from the image ({o['new_tokens']} tokens, {o['seconds']} s):\n"
-              f"{o['text'][:900]}\n--- description: {o['description']}\n--- retrieved: {r['evidence']} "
-              f"(top reranker {r['top_rerank_score']}, gated {r['gated']})\n--- answer ({r['llm']['seconds']} s):\n"
+              f"{o['text'][:1500]}\n--- description: {o['description']}\n"
+              f"--- pieces of the image text searched (match needs reranker >= {cfg.image_match_min_rerank}):\n"
+              f"{matches or '  (no text)'}\n--- evidence: {r['evidence']}\n--- answer ({r['llm']['seconds']} s):\n"
               f"{r['text']}\n--- check: { {k: v for k, v in r['check'].items() if k != 'unlabelled'} }  total {r['total_s']} s")
     print("\nGPU:", gpu_memory_gb())
     cfg.results_dir.mkdir(parents=True, exist_ok=True)

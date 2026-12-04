@@ -57,6 +57,11 @@ class Config:
     # questions <= 0.049, false-premise questions 0.10-0.16, answerable >= 0.343. 0.08 rejects the first group
     # and lets false premises through to the answer step, which must correct them. Provisional: 6 negatives.
     gate_min_rerank: float | None = 0.08
+    # Image questions (src/vision.py): each verse-sized piece of the text read from an image is searched on its
+    # own; its best passage counts as "in the image" when the reranker score reaches this. 0.5 is a placeholder
+    # until scripts/match_calibration.py has run on the T4 (pilot.ipynb section 10).
+    image_match_min_rerank: float = 0.5
+    image_max_passages: int = 8            # matched passages first, then the question's own
 
     # Pilot answer model (src/llm.py, src/answer.py). M3 on the T4 (docs/PILOT_PLAN.md 6.2): Qwen3.5-4B uses
     # 3.3 GB vs 9.3 GB and decodes 11.8 vs 7.5 tok/s; Gemma 4 E4B is the fallback.

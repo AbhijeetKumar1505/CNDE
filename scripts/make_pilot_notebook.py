@@ -162,9 +162,20 @@ mostly the model reading 20 pages. Add `gemma` to `--engines` to include Gemma 4
 """),
     md("""
 ## 10. M4: ask questions about an image
-The answer model reads the image once (the text in its original script plus a short description), the question
-and that text search the corpus, and the answer cites the passages `[S#]` and the image reading `[I]`
-(unverified: the reading can be wrong). The first cell uses two test pages; the second takes your own image.
+The answer model reads the image once (the text in its original script plus a short description). That text is
+cut into verse-sized pieces and each piece is searched on its own; a piece whose best passage scores high enough
+identifies that passage as being in the image. The question is searched too. The answer cites the passages
+`[S#]` and the image reading `[I]` (unverified: the reading can be wrong). The output lists every piece with
+its best match and score. The first cell uses two test pages; the second takes your own image.
+
+**First, calibrate the match threshold** (search models only, a few minutes; needs the test set and OCR results
+from section 9, already on Drive). It searches every verse-sized piece of the 20 test pages (proofread text,
+Qwen's reading and Tesseract's reading) and prints how high right and wrong matches score, a threshold table,
+and the old whole-page query for comparison.
+"""),
+    code("""
+!pip install -q rapidfuzz
+!python -I scripts/match_calibration.py 2>&1 | grep -v -E "Batches|Loading weights|HF_TOKEN|it/s\\]$|Fetching"
 """),
     code("""
 !python -I scripts/image_demo.py 2>&1 | grep -v -E "Loading weights|HF_TOKEN|it/s\\]$|Fetching"
@@ -174,9 +185,12 @@ and that text search the corpus, and the answer cites the passages `[S#]` and th
 import shlex
 from google.colab import files
 uploaded = files.upload()
-image_arg = shlex.quote(next(iter(uploaded)))
-question_arg = shlex.quote("What does this say, and which text is it from?")
-!python -I scripts/image_demo.py --image {image_arg} --question {question_arg} 2>&1 | grep -v -E "Loading weights|HF_TOKEN|it/s\\]$|Fetching"
+if not uploaded:
+    print("No file chosen: run this cell again and pick an image.")
+else:
+    image_arg = shlex.quote(next(iter(uploaded)))
+    question_arg = shlex.quote("What does this say, and which text is it from?")
+    !python -I scripts/image_demo.py --image {image_arg} --question {question_arg} 2>&1 | grep -v -E "Loading weights|HF_TOKEN|it/s\\]$|Fetching"
 """),
     md("""
 ## Send the results back

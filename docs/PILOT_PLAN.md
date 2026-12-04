@@ -44,7 +44,7 @@ be found in a source or stay labelled "unverified".
 | Role | Primary | Fallback | Why |
 |---|---|---|---|
 | Text + vision, one model | `Qwen/Qwen3.5-4B` | `google/gemma-4-E4B-it`, then `Qwen/Qwen3-VL-4B-Instruct` | Apache 2.0; text, image, video input; switchable thinking mode; vendor-reported OCRBench 85.0, OmniDocBench 86.2; about 3 GB at 4-bit (third-party estimate). One model instead of LLM + VLM leaves T4 memory for the embedder, reranker and attention cache |
-| OCR for scanned books | Decided by a bake-off on 30 of our own pages: Tesseract (san+hin+eng), Surya, the VLM above | — | No reliable page-level Sanskrit benchmark exists (see §3.1) |
+| OCR for scanned books and user images | `Qwen/Qwen3.5-4B` (the answer model reading the page) | Tesseract `eng+san` (no GPU) | M4 bake-off on 20 pages (§3.3): CER 0.085 vs 0.116; English 0.013 vs 0.062; no second model on the T4 |
 | Embeddings | `BAAI/bge-m3` | `Qwen/Qwen3-Embedding-0.6B` | Multilingual; dense and sparse (keyword-style) scores from one model |
 | Reranker | `BAAI/bge-reranker-v2-m3` | — | Multilingual cross-encoder; its score drives the "no relevant evidence" gate |
 | Transliteration | `indic-transliteration` (Devanagari ↔ IAST ↔ ASCII) | — | Name variants: Kṛṣṇa / Krishna / Krsna |
@@ -77,10 +77,59 @@ tokens take about 80 s, so thinking is capped and used only in the reasoning ste
   inference server (vLLM in Docker, or llama.cpp), which does not run natively on Colab; Sarvam's benchmark
   already places it near Gemma 4 on Sanskrit (60.25 vs 62.86).
 - **Image questions:** the model reads the image once (text in its original script + a short description,
-  cited `[I]`, unverified); question + text read is the search query; the answer call is text-only.
-  Locally checked with the proofread text of the BG 2.47 page as a stand-in for a perfect read and with 10%
-  of its Devanagari characters corrupted: BG 2.46–2.48 ranked in the top 3 either way (lexical and hybrid
-  search, small stand-in embedder).
+  cited `[I]`, unverified); the answer call is text-only.
+  - *Run 1 design (failed, §3.3):* question + the first 800 characters read were one search query.
+  - *Since 2026-12-04:* the text read is cut into verse-sized pieces (a piece ends at a verse number such as
+    "(46)" or "॥ ४६ ॥", at a change of script, or after 4 lines; pieces under 25 letters are dropped) and each
+    piece is searched on its own, without the reference resolver. A piece's best passage is evidence when its
+    reranker score reaches `image_match_min_rerank`; matched passages come first, in page order, then the
+    question's own passages (at most 8 in all). The prompt lists every piece with its match ("→ [S2] BG 2.47,
+    match score 0.97" or "no passage"); rule 10 says to identify the image text only through these matches and
+    never to translate it itself. With no passage at all, the prompt says there is nothing to cite as `[S#]`.
+  - *Threshold:* 0.5 is a placeholder until `scripts/match_calibration.py` (`pilot.ipynb` §10) has run on the T4:
+    every piece of the 20 test pages, from the proofread text and from the saved Qwen and Tesseract readings,
+    scored against the verses actually printed on each page (66 verses).
+
+### 3.3 M4 measured (Colab T4, 2026-12-04; Tesseract 5.3.4, transformers 5.26.0, bitsandbytes 0.50.2)
+
+OCR bake-off, `pilot.ipynb` §9 (saved run: commit `7c0af89`). 20 pages, 14,352 reference characters; CER pooled
+over pages, lower is better; seconds are the median per page.
+
+| Engine | CER | Devanagari | English | Median page | s/page | Worst page |
+|---|---|---|---|---|---|---|
+| Tesseract `eng+san` (Ubuntu models) | 0.117 | 0.239 | 0.067 | 0.117 | 4.7 | 246 |
+| Tesseract `eng+san` (tessdata_best) | 0.116 | 0.239 | 0.062 | 0.116 | 6.7 | 246 |
+| **Qwen3.5-4B** (NF4, reading the page) | **0.085** | **0.192** | **0.013** | 0.082 | 28.0 | 63 |
+
+- **Page by page** (against the better Tesseract on each page): Qwen is lower on 16 pages, equal on 2, higher
+  on 2 (76, 115). English: lower on all 20. Devanagari: lower on 12, higher on 7, equal on 1, so its pooled
+  Devanagari advantage comes from the pages where Tesseract lost whole lines.
+- **Devanagari is the weak point for every engine** (0.19–0.24). On the BG 2.47 page (45), recomputed locally
+  from the printed readings: Qwen 0.151, of which a quarter is writing `||` for `॥` (0.111 with the ASCII
+  dandas folded; 0.119 on letters alone, without dandas and digits). Tesseract-best 0.266 (0.244 folded).
+- **Kinds of error differ.** Tesseract's are visible: Latin letters in Devanagari lines ("मा ETT कदाचन",
+  "HE AF WHA"), page ornaments read as "Pewee -, , ~". Qwen's are fluent: wrong words that look like Sanskrit
+  (BG 2.48 "सङ्गं त्यक्त्वा धनञ्जय" read as "सन्त त्यक्त्वा धनान्", "wealth" for the vocative "Dhanañjaya").
+  Fluent errors are harder to notice, so image readings stay `[I]` (unverified) and are identified only by
+  matching against the corpus.
+- **Time:** Qwen 28.0 s per page (first page 163.9 s, the rest 24.4–33.7 s; mean 35.1 s including the first),
+  load 180 s on a first run; Tesseract 4.7 s. Gemma 4 E4B was not run (optional engine).
+- **Decision:** the answer model also does the reading: lowest CER, five times fewer English errors, and no
+  second model in T4 memory. tessdata_best is not worth its download and +40% time (same Devanagari CER).
+  Tesseract stays as the no-GPU fallback.
+
+Image questions, `pilot.ipynb` §10, run 1 (2 test pages, answer model + search models: 5.6 GB, peak 6.1 GB;
+about 80 s per question: 42 s to read the page, 34–38 s to answer):
+
+- **BG 2.47 page (45):** good reading. The search query (question + first 800 characters of the reading)
+  returned BG 5.14, 4.20, 2.47, 18.6, 18.9: one of the four verses on the page; the question's words
+  ("action and its fruits") decided the ranking. The answer named verses 45–48 from the reading and explained
+  2.48 from its own misreading ("having renounced possessions", from "धनान्"), labelled `[I]`; one `[R]` called
+  the page number 35 a verse number.
+- **BG 6.14–6.17 page (102):** good reading, but the same kind of query scored 0.021 against every passage, so
+  it was gated and no passage was given. The answer still cited `[S1]` four times (the check flagged
+  `invalid_citations: ['S1']`); its identification "Chapter 6" was its own knowledge, labelled as a passage.
+- **Upload cell:** crashed with `StopIteration` when no file was chosen.
 
 ## 4. Retrieval
 
@@ -197,7 +246,8 @@ non-scriptural check. Texts and indexes stay out of the repo (Drive folder `CNDE
 - Besant counts 701 Gita verses (chapter 13 has 35); most editions count 700.
 - The edicts come from old OCR: footnotes are removed by layout rules, frequent name misreadings are corrected,
   and section letters are repaired by sequence; every edict record carries `ocr_text`. Girnar XIII is
-  fragmentary on the rock itself, so the Kalsi XIII version is included as well. Re-OCR is part of M4.
+  fragmentary on the rock itself, so the Kalsi XIII version is included as well. Re-OCR with Qwen3.5-4B (the
+  M4 winner, about 28 s per page) is an open follow-up.
 
 ## 6. Reasoning-and-verification loop (plain Python, at most 2 rounds)
 
@@ -307,7 +357,7 @@ returned as the answer; `split_thinking` now handles a block opened in the promp
 | M1 | Corpus: verify licences, download the 4 pilot texts, verse-level parsing + metadata | Done 2026-12-03 (11,881 records; see build report) |
 | M2 | Hybrid retrieval (BGE-M3 + BM25 + RRF + reranker gate) and retrieval benchmark | Done 2026-12-03 (T4 run 2: R@5 1.000, MRR 0.963) |
 | M3 | Load Qwen3.5-4B / Gemma 4 E4B on the T4; measure memory and speed; prompts with labels | Done 2026-12-03 (Qwen3.5-4B chosen; see 6.2) |
-| M4 | OCR bake-off on 20 pages; image-question path | Code done 2026-12-03; T4 run pending (`pilot.ipynb` §9–10) |
+| M4 | OCR bake-off on 20 pages; image-question path | OCR done 2026-12-04 (Qwen3.5-4B reads; §3.3). Image questions: run 1 failed retrieval, redesigned; match calibration + re-run pending (`pilot.ipynb` §10) |
 | M5 | Reasoning-and-verification loop | |
 | M6 | Full benchmark: loop vs single pass | |
 | M7 | QLoRA fine-tuning; kept only if it wins | |
